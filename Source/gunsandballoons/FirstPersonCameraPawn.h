@@ -80,6 +80,36 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player|Input")
 	void SetFirstPersonHiddenForMenu(bool bHideForMenu);
 
+	// --- Riding the balloon ---------------------------------------------------------------
+	// The player is its own actor (BP_BalloonPlayer), not part of BP_Balloon. It rides the balloon by being
+	// attached to it: the balloon's flight, teleports and rocking carry the player along.
+
+	/** Component tag marking where the player stands on a balloon (BP_Balloon's PlayerSeat). */
+	static FName GetBalloonSeatTag() { return FName(TEXT("PlayerSeat")); }
+
+	/** The balloon in World nearest to Location: an actor with a UBalloonFlightComponent. Null if none. */
+	static AActor* FindBalloon(const UWorld* World, const FVector& Location);
+
+	/** Balloon's PlayerSeat component (tagged GetBalloonSeatTag()), or null. */
+	static USceneComponent* FindBalloonSeat(const AActor* Balloon);
+
+	/** Where a rider stands on Balloon, in world space: its PlayerSeat, else FallbackOffset from its root. */
+	static FTransform GetBalloonSeatTransform(const AActor* Balloon, const FVector& FallbackOffset);
+
+	FVector GetFallbackSeatOffset() const { return FallbackSeatOffset; }
+
+	/** The balloon this pawn rides (what it is attached to), or null. */
+	UFUNCTION(BlueprintPure, Category = "Player|Balloon")
+	AActor* GetBalloon() const { return GetAttachParentActor(); }
+
+	/**
+	 * Attach this pawn to a balloon's seat, so it moves with the balloon. InBalloon null: RideBalloon, else the
+	 * nearest balloon. Runs by itself on BeginPlay (retrying until a balloon is found) when bRideBalloon is on.
+	 * Returns false if there is no balloon.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Player|Balloon")
+	bool AttachToBalloon(AActor* InBalloon = nullptr);
+
 	UCameraComponent* GetCamera() const { return Camera; }
 	USkeletalMeshComponent* GetWeaponMesh() const { return WeaponMesh; }
 	USkeletalMeshComponent* GetRifleMesh() const { return RifleMesh; }
@@ -471,7 +501,28 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aim", meta = (ClampMin = "0.0"))
 	float HandSwayBlendSpeed = 2.f;
 
+	// --- Riding the balloon ---------------------------------------------------------------
+
+	/** Attach to a balloon on BeginPlay. Off: the pawn stays where it is placed (test maps without a balloon). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player|Balloon")
+	bool bRideBalloon = true;
+
+	/** The balloon to ride. Empty: the nearest one (there is one per level). Set on a pawn placed in a level. */
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Player|Balloon")
+	TObjectPtr<AActor> RideBalloon;
+
+	/** The seat relative to the balloon's root, used only when the balloon has no component tagged PlayerSeat. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player|Balloon")
+	FVector FallbackSeatOffset = FVector(30.f, 0.f, 160.f);
+
+	/** How often (seconds) to look again for a balloon that is not there yet (e.g. still streaming in). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player|Balloon", meta = (ClampMin = "0.05"))
+	float BalloonSearchInterval = 0.5f;
+
 private:
+	FTimerHandle BalloonSearchTimer;
+	void RetryAttachToBalloon();
+
 	void RaiseHandItem(UGunComponent* Item, UWeaponRackComponent* Rack);
 	friend class FPlayerGrabTest;
 	friend class FPlayerArchitectureTest;

@@ -1,4 +1,5 @@
-"""Verify shared balloon ownership and unique player possession in the open map."""
+"""Verify the separate player rides the shared balloon in the open map: one balloon, one possessed
+BP_BalloonPlayer, attached to the balloon's PlayerSeat."""
 import time
 import traceback
 import unreal
@@ -21,7 +22,10 @@ def tick(_dt):
         pawn, balloon = players[0], balloons[0]
         assert balloon.get_class().get_path_name() == '/Game/Assets/Balloon/BP_Balloon.BP_Balloon_C'
         assert unreal.GameplayStatics.get_player_pawn(world, 0) == pawn
+        assert pawn.get_class().get_path_name() == '/Game/Assets/Balloon/BP_BalloonPlayer.BP_BalloonPlayer_C', pawn.get_class()
         assert pawn.get_attach_parent_actor() == balloon
+        seat = pawn.root_component.get_attach_parent()
+        assert seat and seat.component_has_tag('PlayerSeat'), seat
         assert balloon.get_component_by_class(unreal.StoveComponent)
         unreal.log('SHARED_BALLOON_PIE_PASS ' + world.get_name())
         finish()
