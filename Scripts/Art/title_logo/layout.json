@@ -1,0 +1,308 @@
+{
+ "canvas": [
+  354,
+  278
+ ],
+ "design_width": 1000,
+ "texels_per_unit": 0.362,
+ "visual_centre": [
+  161.38,
+  128.75
+ ],
+ "textures": [
+  "Logo_Combined",
+  "Logo_Backplate",
+  "Logo_GothicArch",
+  "Logo_Gears_Static",
+  "Logo_Gear_Large",
+  "Logo_Gear_Left",
+  "Logo_Gear_Wheel",
+  "Logo_Gear_Idler",
+  "Logo_Gear_Right",
+  "Logo_Pipes",
+  "Logo_Title_Shadow",
+  "Logo_Title",
+  "Logo_Accents",
+  "Logo_Gear_Skull",
+  "Logo_Skull",
+  "Logo_Subtitle"
+ ],
+ "layers": [
+  {
+   "name": "Backplate",
+   "texture": "Logo_Backplate",
+   "kind": "Backing",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    341,
+    276
+   ],
+   "offset": [
+    12,
+    1
+   ]
+  },
+  {
+   "name": "GothicArch",
+   "texture": "Logo_GothicArch",
+   "kind": "Decoration",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    186,
+    110
+   ],
+   "offset": [
+    70,
+    3
+   ]
+  },
+  {
+   "name": "Gears_Static",
+   "texture": "Logo_Gears_Static",
+   "kind": "Decoration",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    180,
+    216
+   ],
+   "offset": [
+    70,
+    33
+   ]
+  },
+  {
+   "name": "Gear_Large",
+   "texture": "Logo_Gear_Large",
+   "kind": "Gear",
+   "frames": 12,
+   "columns": 4,
+   "fps": 4.0,
+   "size": [
+    124,
+    124
+   ],
+   "pivot": [
+    0.49697,
+    0.49961
+   ],
+   "period": 12.0,
+   "speed": 4.0,
+   "offset": [
+    102,
+    -2
+   ]
+  },
+  {
+   "name": "Gear_Left",
+   "texture": "Logo_Gear_Left",
+   "kind": "Gear",
+   "frames": 38,
+   "columns": 7,
+   "fps": 5.9111,
+   "size": [
+    60,
+    60
+   ],
+   "pivot": [
+    0.5068,
+    0.49273
+   ],
+   "period": 90.0,
+   "speed": 14.0,
+   "offset": [
+    0,
+    76
+   ]
+  },
+  {
+   "name": "Gear_Wheel",
+   "texture": "Logo_Gear_Wheel",
+   "kind": "Gear",
+   "frames": 48,
+   "columns": 7,
+   "fps": 4.8,
+   "size": [
+    86,
+    86
+   ],
+   "pivot": [
+    0.50223,
+    0.50572
+   ],
+   "period": 90.0,
+   "speed": 9.0,
+   "offset": [
+    216,
+    78
+   ]
+  },
+  {
+   "name": "Gear_Idler",
+   "texture": "Logo_Gear_Idler",
+   "kind": "Gear",
+   "frames": 33,
+   "columns": 6,
+   "fps": 6.6,
+   "size": [
+    44,
+    44
+   ],
+   "pivot": [
+    0.494,
+    0.51109
+   ],
+   "period": 120.0,
+   "speed": -24.0,
+   "offset": [
+    278,
+    120
+   ]
+  },
+  {
+   "name": "Gear_Right",
+   "texture": "Logo_Gear_Right",
+   "kind": "Gear",
+   "frames": 31,
+   "columns": 6,
+   "fps": 6.2,
+   "size": [
+    52,
+    52
+   ],
+   "pivot": [
+    0.4925,
+    0.50173
+   ],
+   "period": 90.0,
+   "speed": 18.0,
+   "offset": [
+    302,
+    124
+   ]
+  },
+  {
+   "name": "Pipes",
+   "texture": "Logo_Pipes",
+   "kind": "Decoration",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    336,
+    136
+   ],
+   "offset": [
+    0,
+    99
+   ]
+  },
+  {
+   "name": "Title_Shadow",
+   "texture": "Logo_Title_Shadow",
+   "kind": "Shadow",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    302,
+    226
+   ],
+   "offset": [
+    15,
+    50
+   ]
+  },
+  {
+   "name": "Title",
+   "texture": "Logo_Title",
+   "kind": "Title",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    303,
+    200
+   ],
+   "offset": [
+    11,
+    37
+   ]
+  },
+  {
+   "name": "Accents",
+   "texture": "Logo_Accents",
+   "kind": "Decoration",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    170,
+    12
+   ],
+   "offset": [
+    58,
+    115
+   ]
+  },
+  {
+   "name": "Gear_Skull",
+   "texture": "Logo_Gear_Skull",
+   "kind": "Gear",
+   "frames": 9,
+   "columns": 3,
+   "fps": 2.45,
+   "size": [
+    50,
+    50
+   ],
+   "pivot": [
+    0.49628,
+    0.49288
+   ],
+   "period": 25.7143,
+   "speed": 7.0,
+   "offset": [
+    137,
+    204
+   ]
+  },
+  {
+   "name": "Skull",
+   "texture": "Logo_Skull",
+   "kind": "Decoration",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    31,
+    31
+   ],
+   "offset": [
+    146,
+    213
+   ]
+  },
+  {
+   "name": "Subtitle",
+   "texture": "Logo_Subtitle",
+   "kind": "Subtitle",
+   "frames": 1,
+   "columns": 1,
+   "fps": 0.0,
+   "size": [
+    180,
+    22
+   ],
+   "offset": [
+    71,
+    252
+   ]
+  }
+ ]
+}

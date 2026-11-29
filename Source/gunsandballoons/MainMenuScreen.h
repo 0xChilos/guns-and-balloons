@@ -5,7 +5,9 @@
 #include "MainMenuScreen.generated.h"
 
 class UMainMenuWidget;
+class UMenuCursorWidget;
 class UMaterialInterface;
+class UTitleLogoWidget;
 class UWidgetComponent;
 class UWidgetInteractionComponent;
 
@@ -69,6 +71,53 @@ protected:
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu")
 	TSoftObjectPtr<UMaterialInterface> PanelMaterial;
+
+	/**
+	 * The game's title logo, added to the viewport over the panel (screen space, so the filter and
+	 * the scene's grading leave it alone; docs/tech/title-logo.md). Main menu only: the shop and the
+	 * pause screens clear it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu")
+	TSubclassOf<UTitleLogoWidget> TitleLogoClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu")
+	int32 TitleLogoZOrder = 10;
+
+	/**
+	 * With a title logo, the menu items start ListGapBelowLogo panel rows under the logo's bottom edge,
+	 * wherever it ends at this aspect, but never lower than ListTopWithLogo (so the last item stays on
+	 * screen; at 16:9 the logo ends at 52 % of the height). 0 keeps the menu's own ListPosition.Y.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu", meta = (ClampMin = "0.0"))
+	float ListTopWithLogo = 610.f;
+
+	/** Rows between the logo's bottom edge and the item list (its first item's capitals start ~10 rows lower). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu", meta = (ClampMin = "0.0"))
+	float ListGapBelowLogo = 16.f;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Menu")
+	TObjectPtr<UTitleLogoWidget> TitleLogo;
+
+	/**
+	 * With a title logo, the arrow cursor is drawn in screen space above it (UMenuCursorWidget), and
+	 * the panel's own cursor, which the logo would cover, is hidden. Hover and clicks are unchanged.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu|Cursor")
+	bool bScreenSpaceCursor = true;
+
+	/** Colours of the screen-space arrow, matched to the panel's cursor as the filter shows it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu|Cursor")
+	FLinearColor ScreenCursorColor = FLinearColor(FColor(222, 214, 170));
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu|Cursor")
+	FLinearColor ScreenCursorOutlineColor = FLinearColor(FColor(3, 6, 4));
+
+	/** Above the title logo (TitleLogoZOrder). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Menu|Cursor")
+	int32 CursorZOrder = 20;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMenuCursorWidget> ScreenCursor;
 
 private:
 	void FitToView();

@@ -11,6 +11,8 @@ UVictoryWidget::UVictoryWidget(const FObjectInitializer& ObjectInitializer)
 	Items = { MainMenu };
 	GameTitle = LOCTEXT("Title", "VICTORY");
 	GameSubtitle = LOCTEXT("Subtitle", "THE JOURNEY IS OVER");
+	// The victory screen draws its own title on the panel (the main menu leaves that to the logo).
+	bShowGameTitle = true;
 }
 
 #undef LOCTEXT_NAMESPACE

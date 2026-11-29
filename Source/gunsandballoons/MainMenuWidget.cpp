@@ -166,6 +166,10 @@ UMainMenuWidget::UMainMenuWidget(const FObjectInitializer& ObjectInitializer)
 	VersionFont = MakeFont(28, 80);
 	GameTitleFont = MakeFont(92, 80);
 	GameSubtitleFont = MakeFont(34, 260);
+
+	// The main menu's title is the screen-space logo (UTitleLogoWidget), an emblem in the top-left ~44 %
+	// of the screen, above the items.
+	bShowGameTitle = false;
 }
 
 TSharedRef<SWidget> UMainMenuWidget::RebuildWidget()
@@ -188,9 +192,14 @@ void UMainMenuWidget::MakeTextures()
 		return FColor(255, 255, 255, uint8(FMath::RoundToInt(255.f * FMath::Pow(Fade, 1.6f))));
 	});
 
-	const FColor Fill = CursorColor.ToFColor(true);
-	const FColor Outline = CursorOutlineColor.ToFColor(true);
-	CursorTexture = MakeRuntimeTexture(CursorWidth, CursorHeight, TF_Nearest, [Fill, Outline](int32 X, int32 Y)
+	CursorTexture = MakeCursorTexture(CursorColor, CursorOutlineColor);
+}
+
+UTexture2D* UMainMenuWidget::MakeCursorTexture(const FLinearColor& FillColor, const FLinearColor& OutlineColor)
+{
+	const FColor Fill = FillColor.ToFColor(true);
+	const FColor Outline = OutlineColor.ToFColor(true);
+	return MakeRuntimeTexture(CursorWidth, CursorHeight, TF_Nearest, [Fill, Outline](int32 X, int32 Y)
 	{
 		switch (CursorRows[Y][X])
 		{
@@ -199,6 +208,23 @@ void UMainMenuWidget::MakeTextures()
 		default: return FColor(0, 0, 0, 0);
 		}
 	});
+}
+
+FIntPoint UMainMenuWidget::GetCursorPixels()
+{
+	return FIntPoint(CursorWidth, CursorHeight);
+}
+
+void UMainMenuWidget::SetListTop(float Y)
+{
+	ListPosition.Y = Y;
+	if (ListRoot)
+	{
+		if (UCanvasPanelSlot* ListSlot = Cast<UCanvasPanelSlot>(ListRoot->Slot))
+		{
+			ListSlot->SetPosition(ListPosition);
+		}
+	}
 }
 
 UTextBlock* UMainMenuWidget::MakeText(const FText& Text, const FSlateFontInfo& Font, const FLinearColor& Color)
@@ -268,18 +294,23 @@ void UMainMenuWidget::BuildTree()
 	UCanvasPanelSlot* ListSlot = Root->AddChildToCanvas(Width);
 	ListSlot->SetAutoSize(true);
 	ListSlot->SetPosition(ListPosition);
+	ListRoot = Width;
 
-	// The game's name and the subtitle under it, top left above the items.
-	UVerticalBox* TitleBlock = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("GameTitle"));
-	TitleBlock->SetVisibility(ESlateVisibility::HitTestInvisible);
-	UTextBlock* TitleText = MakeText(GameTitle, GameTitleFont, GameTitleColor);
-	TitleText->SetLineHeightPercentage(0.9f);
-	TitleBlock->AddChildToVerticalBox(TitleText);
-	TitleBlock->AddChildToVerticalBox(MakeText(GameSubtitle, GameSubtitleFont, GameSubtitleColor))
-		->SetPadding(FMargin(4.f, GameSubtitleGap, 0.f, 0.f));
-	UCanvasPanelSlot* TitleSlot = Root->AddChildToCanvas(TitleBlock);
-	TitleSlot->SetAutoSize(true);
-	TitleSlot->SetPosition(GameTitlePosition);
+	// The game's name and the subtitle under it, top left above the items (off on the main menu,
+	// where the screen-space title logo takes their place).
+	if (bShowGameTitle)
+	{
+		UVerticalBox* TitleBlock = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("GameTitle"));
+		TitleBlock->SetVisibility(ESlateVisibility::HitTestInvisible);
+		UTextBlock* TitleText = MakeText(GameTitle, GameTitleFont, GameTitleColor);
+		TitleText->SetLineHeightPercentage(0.9f);
+		TitleBlock->AddChildToVerticalBox(TitleText);
+		TitleBlock->AddChildToVerticalBox(MakeText(GameSubtitle, GameSubtitleFont, GameSubtitleColor))
+			->SetPadding(FMargin(4.f, GameSubtitleGap, 0.f, 0.f));
+		UCanvasPanelSlot* TitleSlot = Root->AddChildToCanvas(TitleBlock);
+		TitleSlot->SetAutoSize(true);
+		TitleSlot->SetPosition(GameTitlePosition);
+	}
 
 	// Version label, bottom right: "V<project version> RELEASE".
 	const FString ProjectVersion = GetDefault<UGeneralProjectSettings>()->ProjectVersion;
