@@ -152,6 +152,15 @@ public:
 	/** Moves the pixel cursor to a point in widget pixels; hides it when bVisible is false. */
 	void SetCursor(const FVector2D& WidgetPosition, bool bVisible);
 
+	/** The arrow cursor's pixels in the given colours, for a copy drawn outside the panel. */
+	static UTexture2D* MakeCursorTexture(const FLinearColor& Fill, const FLinearColor& Outline);
+
+	/** Size of the arrow cursor in its own pixels. */
+	static FIntPoint GetCursorPixels();
+
+	/** Moves the item list to start at row Y (ListPosition.Y), also after the menu has been built. */
+	void SetListTop(float Y);
+
 	/** Runs the action of row Index (as a click on it does). */
 	UFUNCTION(BlueprintCallable, Category = "Menu")
 	void ActivateItem(int32 Index);
@@ -210,6 +219,13 @@ public:
 	/** Smaller line under the game's name. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Menu|Title")
 	FText GameSubtitle;
+
+	/**
+	 * Draw GameTitle and GameSubtitle on the panel. The main menu turns it off: its title is the
+	 * screen-space logo (UTitleLogoWidget, added by AMainMenuScreen). The victory screen keeps it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Menu|Title")
+	bool bShowGameTitle = true;
 
 	/** Shown after the project version (Project Settings > Description > Project Version). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Menu|Version")
@@ -394,6 +410,10 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UImage> ArrowCursor;
+
+	/** The item list's container on Root (moved by SetListTop). */
+	UPROPERTY(Transient)
+	TObjectPtr<UWidget> ListRoot;
 
 	int32 Selected = INDEX_NONE;
 	float OpenTime = 0.f;

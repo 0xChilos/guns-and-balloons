@@ -10,6 +10,7 @@ ALevelShopScreen::ALevelShopScreen()
 {
 	// The main menu's widget is not wanted here; BeginPlay puts the shop on the panel instead.
 	MenuClass = nullptr;
+	TitleLogoClass = nullptr;
 	ShopClass = ULevelShopWidget::StaticClass();
 	VictoryClass = UVictoryWidget::StaticClass();
 	// As the main menu's screen in MainMenu.umap.

@@ -46,20 +46,20 @@ for path in maps:
         assert actors.destroy_actor(old)
     else:
         balloon = old
-    children = [c.get_editor_property('child_actor') for c in balloon.get_components_by_class(unreal.ChildActorComponent)
-                if c.get_name() == 'PlayerCamera']
-    assert len(children) == 1 and isinstance(children[0], unreal.FirstPersonCameraPawn), path
-    child = children[0]
-    assert child.get_editor_property('auto_possess_player') == unreal.AutoReceiveInput.PLAYER0
+    seats = [c for c in balloon.get_components_by_class(unreal.SceneComponent) if c.component_has_tag('PlayerSeat')]
+    assert len(seats) == 1, path + ': BP_Balloon needs one component tagged PlayerSeat'
     assert balloon.get_component_by_class(unreal.StoveComponent)
+    # The player is its own actor (AFirstPersonCameraGameMode spawns BP_BalloonPlayer on the seat), so maps hold
+    # no player: remove placed pawns, including child actors left over from the old PlayerCamera component.
+    removed = 0
     for pawn in list(actors.get_all_level_actors()):
-        if isinstance(pawn, unreal.FirstPersonCameraPawn) and pawn != child:
+        if isinstance(pawn, unreal.FirstPersonCameraPawn):
             assert actors.destroy_actor(pawn)
+            removed += 1
     editor.get_editor_world().get_world_settings().set_editor_property('default_game_mode', unreal.FirstPersonCameraGameMode)
     assert levels.save_current_level()
     assert unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, False)
-    report.append({'map': path, 'balloon_class': balloon.get_class().get_path_name(),
-                   'player_class': child.get_class().get_path_name()})
+    report.append({'map': path, 'balloon_class': balloon.get_class().get_path_name(), 'removed_pawns': removed})
     unreal.log('ALL_LEVELS_SHARED_BALLOON_MAP_PASS ' + path)
 with open(unreal.Paths.project_saved_dir() + 'SharedBalloonAllLevels.json', 'w', encoding='utf-8') as output:
     json.dump(report, output, indent=2)

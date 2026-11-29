@@ -7,7 +7,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "MainMenuWidget.h"
+#include "MenuCursorWidget.h"
 #include "Materials/MaterialInterface.h"
+#include "TitleLogoWidget.h"
 
 AMainMenuScreen::AMainMenuScreen()
 {
@@ -37,6 +39,7 @@ AMainMenuScreen::AMainMenuScreen()
 	Pointer->bShowDebug = false;
 
 	MenuClass = UMainMenuWidget::StaticClass();
+	TitleLogoClass = UTitleLogoWidget::StaticClass();
 }
 
 void AMainMenuScreen::BeginPlay()
@@ -63,7 +66,34 @@ void AMainMenuScreen::BeginPlay()
 		if (UMainMenuWidget* Menu = CreateWidget<UMainMenuWidget>(GetWorld(), MenuClass))
 		{
 			Menu->ScaleColors(Brightness);
+			// The title logo takes the top of the screen: the items start below it.
+			if (TitleLogoClass && ListTopWithLogo > 0.f)
+			{
+				Menu->ListPosition.Y = ListTopWithLogo;
+			}
 			Screen->SetWidget(Menu);
+		}
+	}
+	if (TitleLogoClass)
+	{
+		if (APlayerController* Player = UGameplayStatics::GetPlayerController(this, 0))
+		{
+			TitleLogo = CreateWidget<UTitleLogoWidget>(Player, TitleLogoClass);
+			if (TitleLogo)
+			{
+				TitleLogo->AddToViewport(TitleLogoZOrder);
+			}
+			// The cursor above the logo (the panel's own cursor would pass under it).
+			if (TitleLogo && bScreenSpaceCursor)
+			{
+				ScreenCursor = CreateWidget<UMenuCursorWidget>(Player, UMenuCursorWidget::StaticClass());
+				if (ScreenCursor)
+				{
+					ScreenCursor->SetArrow(UMainMenuWidget::MakeCursorTexture(ScreenCursorColor, ScreenCursorOutlineColor),
+						UMainMenuWidget::GetCursorPixels());
+					ScreenCursor->AddToViewport(CursorZOrder);
+				}
+			}
 		}
 	}
 	FitToView();
@@ -77,7 +107,37 @@ void AMainMenuScreen::Tick(float DeltaSeconds)
 	if (UMainMenuWidget* Menu = GetMenu())
 	{
 		const bool bOverPanel = Pointer->GetHoveredWidgetComponent() == Screen;
-		Menu->SetCursor(Pointer->Get2DHitLocation(), bOverPanel);
+		if (ScreenCursor)
+		{
+			// Drawn in screen space at the mouse, the same size as the panel's arrow (its widget pixels
+			// times the view's pixels per panel row).
+			Menu->SetCursor(Pointer->Get2DHitLocation(), false);
+			APlayerController* Player = UGameplayStatics::GetPlayerController(this, 0);
+			float MouseX = 0.f, MouseY = 0.f;
+			int32 ViewW = 0, ViewH = 0;
+			const bool bMouse = Player && Player->GetMousePosition(MouseX, MouseY);
+			if (Player)
+			{
+				Player->GetViewportSize(ViewW, ViewH);
+			}
+			const float PixelSize = Menu->CursorPixelSize * (ViewH > 0 ? ViewH / DrawHeight : 1.f);
+			ScreenCursor->ShowAt(FVector2D(MouseX, MouseY), PixelSize, bOverPanel && bMouse);
+		}
+		else
+		{
+			Menu->SetCursor(Pointer->Get2DHitLocation(), bOverPanel);
+		}
+
+		// The items start a little under the logo's bottom edge (it ends higher on wide screens).
+		float LogoBottom = 0.f;
+		if (TitleLogo && ListTopWithLogo > 0.f && TitleLogo->GetPlacedBottom(LogoBottom))
+		{
+			const float Top = FMath::Min(ListTopWithLogo, FMath::RoundToFloat(LogoBottom * DrawHeight + ListGapBelowLogo));
+			if (Top != Menu->ListPosition.Y)
+			{
+				Menu->SetListTop(Top);
+			}
+		}
 	}
 }
 

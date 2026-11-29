@@ -1,6 +1,6 @@
 # Main menu (technical)
 
-> **Status:** In progress (scene and menu layout checked in PIE; hover/click not yet tested by hand) | **Updated:** 2026-11-15
+> **Status:** In progress (scene and menu layout checked in PIE; hover/click not yet tested by hand) | **Updated:** 2026-11-28
 
 Design: [features/ui-menus.md](../features/ui-menus.md).
 
@@ -12,7 +12,8 @@ Design: [features/ui-menus.md](../features/ui-menus.md).
 | `/Game/UI/MainMenu/LS_MenuBalloonIdle` | 24 s looping additive bob/sway, played by `LSA_MenuBalloonIdle` |
 | `/Game/UI/MainMenu/MI_MenuNightSky` | Night instance of the engine sky material (`M_Sky_Panning_Clouds2`) on the copied `SM_SkySphere` |
 | `/Game/UI/MainMenu/BP_MainMenuGameMode` | No pawn; `PlayerControllerClass` = `AMainMenuPlayerController` |
-| `UMainMenuWidget` | The menu, built in code: no box, game title and subtitle top left, items on a soft haze from the left edge, eased hover (slide, warm colour, marker, underline), fade-in, actions, Credits/Options pages, version label, pixel arrow cursor |
+| `UMainMenuWidget` | The menu, built in code: no box, game title and subtitle top left (`bShowGameTitle`; off on the main menu, whose title is the screen-space logo), items on a soft haze from the left edge, eased hover (slide, warm colour, marker, underline), fade-in, actions, Credits/Options pages, version label, pixel arrow cursor |
+| `UTitleLogoWidget` | The title logo in screen space over the panel, added by `AMainMenuScreen` (`TitleLogoClass`): generated layered pixel-art textures from `DA_TitleLogo`, gear flipbooks, stepped reveal. See [title-logo.md](title-logo.md) |
 | `AMainMenuScreen` | Puts the widget on an unlit, translucent panel `Distance` in front of the active camera, sized to fill its view, so the filter applies to the menu |
 | `UGameOptions` | The Options switches (Music, SFX, Tutorial): `IsOn` / `SetOn`, static, saved to GameUserSettings.ini on every change; `OnChanged` (native multicast) is broadcast by `SetOn`. Future music/SFX should play through Sound Classes silenced while the switch is off |
 | `AMainMenuPlayerController` | Mouse only: system cursor hidden, mouse free, LMB forwarded to the screen's Widget Interaction Component. Also plays the menu music (`Music`, `MusicVolume`, `MusicFadeIn`, `MusicFadeOut`) on a 2D audio component, restarted from `OnAudioFinished` so it loops whether or not the sound wave's Looping flag is set; follows the Music switch through `UGameOptions::OnChanged` |

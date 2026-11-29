@@ -1,27 +1,29 @@
 # Player architecture
 
-> **Status:** Done (C++ and headless player regressions) | **Updated:** 2026-11-15
+> **Status:** In progress (player separated from the balloon: built, not yet checked in PIE) | **Updated:** 2026-11-28
 
 ## Responsibilities
 
 - `ABalloonPlayerController` manages input modes and the cursor. `UseMenuInput` releases held actions and gives input to UI; `UseGameplayInput` restores gameplay mouse capture. Neither method pauses the world or changes possession.
-- `AFirstPersonCameraPawn` remains the single possessed Pawn: camera, look, hand state, viewmodel, and forwarding commands to items. `BP_Balloon` owns it through the `PlayerCamera` ChildActorComponent using `BP_BalloonPlayer` (a subclass with Player 0 auto-possession). Both test maps use this embedded player instead of a separately placed Pawn. Edit the shared seat transform on `BP_Balloon.PlayerCamera` (30, 0, 160 cm); edit player defaults on `BP_BalloonPlayer`. It has no movement component.
+- `AFirstPersonCameraPawn` remains the single possessed Pawn: camera, look, hand state, viewmodel, and forwarding commands to items. The player is its own actor, `BP_BalloonPlayer` (a subclass with Player 0 auto-possession), separate from `BP_Balloon`. It rides the balloon by being **attached** to it: the balloon's flight, teleports and rocking carry it along, and the pawn's tick runs after the balloon's flight. Edit player defaults on `BP_BalloonPlayer`; edit where the player stands on `BP_Balloon.PlayerSeat` (a Scene Component tagged `PlayerSeat`, 30, 0, 160 cm under `BalloonCollision`). It has no movement component.
+- **Boarding:** `AFirstPersonCameraGameMode` spawns `BP_BalloonPlayer` on the balloon's seat. In `BeginPlay` the pawn calls `AttachToBalloon`: `RideBalloon` if set, else the nearest actor with a `UBalloonFlightComponent`, onto its `PlayerSeat` (no seat: `FallbackSeatOffset` from the root). The player keeps scale 1. If no balloon is there yet (World Partition streaming), it looks again every `BalloonSearchInterval`. `bRideBalloon` off keeps a placed pawn where it is.
 - `UPlayerInteractionComponent` traces and dispatches `IInteractable` calls to components, the hit actor, or its owner. Components passing `AcceptsHit` and `CanInteract` take priority over the actor; ammunition remains on RMB. Grabbing and dragging use the existing `IGrabbable` path in the Pawn.
 - Guns, the hook, the extinguisher, and held fuel keep their state in their own Pawn components. The stove, supplies, levers, and flight live in components on their respective world actors. Items do not require separate possessed Pawns.
 - `UBalloonFlightComponent` is the only component that moves the balloon. The Pawn does not simulate temperature, ammunition, or flight.
 
 ## Integration
 
-All four project maps (`PostProcess`, `BalloonFlight_Test`, `MainLevel`,
-`Movement_Scene1`) use `/Game/Assets/Balloon/BP_Balloon` and its embedded
-`BP_BalloonPlayer`. `Movement_Scene1`'s former bare skeletal balloon is replaced
-by the shared playable actor. Edit gameplay and camera settings in these shared
-Blueprints. `Scripts/Editor/share_balloon_all_levels.py` migrates/audits project
-maps and writes `Saved/SharedBalloonAllLevels.json`;
-`Scripts/Editor/test_shared_balloon_pie.py` checks unique possession and ownership
-in the open map. World-partition balloons must be loaded with their player.
+The gameplay maps (`BalloonFlight_Test`, `DeathScreen_Test`, `Enemies_Test`,
+`MainLevel`, `Movement_Scene1`, `PostProcess`) place one `/Game/Assets/Balloon/BP_Balloon`
+and no player: the GameMode brings it. Edit gameplay and camera settings in the shared
+Blueprints. `Scripts/Editor/separate_balloon_player.py` turned the old `PlayerCamera`
+ChildActorComponent into `PlayerSeat` (safe to rerun).
+`Scripts/Editor/share_balloon_all_levels.py` migrates/audits project maps (one balloon
+with a seat, no placed player pawns, including old `PlayerCamera` child actors) and writes
+`Saved/SharedBalloonAllLevels.json`; `Scripts/Editor/test_shared_balloon_pie.py` checks in
+PIE that the open map has one balloon and one possessed `BP_BalloonPlayer` on its `PlayerSeat`.
 
-`AFirstPersonCameraGameMode` defaults to `ABalloonPlayerController` and `AFirstPersonCameraPawn`, preserving possession of an already placed Pawn. Set these classes manually when using another GameMode. Custom PlayerControllers must manage their own input modes.
+`AFirstPersonCameraGameMode` defaults to `ABalloonPlayerController` and `BP_BalloonPlayer`. `RestartPlayer` order: a placed pawn set to auto-possess this player; else the default pawn spawned on the balloon's seat; else the default pawn at the PlayerStart. Set these classes manually when using another GameMode. Custom PlayerControllers must manage their own input modes.
 
 In menu Blueprints, call `UseMenuInput` on the controller after opening the widget and `UseGameplayInput` after closing it. The menu owns widget focus policy. While menu input is active, the Pawn does not poll item buttons or mouse movement.
 
@@ -55,6 +57,10 @@ Set on `AFirstPersonCameraPawn` (its Blueprint class defaults or the placed pawn
 | `RecoilRecoverySpeed` / `AimKickSpeed` | 12 / 30 | Settle after a shot / aim kick sharpness |
 | `BalloonSwayPitch` / `Yaw` / `Roll` / `Speed` | 1 / 0.8 / 1.5 deg / 0.12 | Placeholder basket rocking added to the aim (0 disables an axis) |
 | `HandSwayBlendSpeed` | 2 | Blend to a new item's hand sway after a swap |
+| `bRideBalloon` | true | Attach to a balloon on BeginPlay; off for a pawn placed in a map without a balloon |
+| `RideBalloon` | empty | Per placed pawn: the balloon to ride; empty = the nearest one |
+| `FallbackSeatOffset` | (30, 0, 160) cm | Seat from the balloon's root, only when it has no `PlayerSeat` component |
+| `BalloonSearchInterval` | 0.5 s | How often to look again for a balloon that is not loaded yet |
 
 `ABalloonPlayerController` and `UPlayerInteractionComponent` have no editable settings. `AFirstPersonCameraGameMode` takes a placed auto-possess pawn, otherwise spawns one at the PlayerStart.
 
@@ -71,6 +77,8 @@ Set on `AFirstPersonCameraPawn` (its Blueprint class defaults or the placed pawn
 | --- | --- | --- |
 | `GetHandState()` / `IsHandEmpty()` | BlueprintPure | `EPlayerHandState`: Armed, Holstering, Empty, Drawing |
 | `OnHandStateChanged(State)` | BlueprintAssignable | Every hand state transition |
+| `GetBalloon()` | BlueprintPure | The balloon this pawn rides (its attach parent), or null |
+| `AttachToBalloon(Balloon)` | BlueprintCallable | Board a balloon's `PlayerSeat` (null: `RideBalloon`, else the nearest); runs by itself on BeginPlay. False if there is no balloon |
 | `GetActiveGun()` | BlueprintPure | Item in hand (the outgoing one during a swap); with an empty hand, the last held |
 | `FindGun(Class)` | BlueprintPure | This pawn's item of that class (one of each), or null |
 | `DrawWeapon(Rack)` / `HolsterWeapon(Rack)` / `SwapWeapon(Rack)` | BlueprintCallable | Take from / put on / swap with a `UWeaponRackComponent`; return false when not allowed (wrong rack, reloading, mid-swap, fuel in hand) |

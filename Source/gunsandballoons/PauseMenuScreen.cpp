@@ -10,6 +10,8 @@
 
 APauseMenuScreen::APauseMenuScreen()
 {
+	// The title logo belongs to the main menu only.
+	TitleLogoClass = nullptr;
 	SetTickableWhenPaused(true);
 	Screen->PrimaryComponentTick.bTickEvenWhenPaused = true;
 	Pointer->PrimaryComponentTick.bTickEvenWhenPaused = true;
@@ -77,6 +79,7 @@ ADeathScreen::ADeathScreen()
 
 APauseHintScreen::APauseHintScreen()
 {
+	TitleLogoClass = nullptr;
 	Screen->SetTranslucentSortPriority(900);
 	// Must not block the player's aim and interaction traces.
 	Screen->SetCollisionEnabled(ECollisionEnabled::NoCollision);

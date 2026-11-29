@@ -1,0 +1,4 @@
+# Dev-time only: make_title_logo.py. The game does not use these.
+pillow>=10
+numpy>=1.24
+scipy>=1.10

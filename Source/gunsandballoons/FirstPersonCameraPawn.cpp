@@ -7,7 +7,9 @@
 #include "BalloonPlayerController.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "ExtinguisherComponent.h"
+#include "TimerManager.h"
 #include "AmmoSupplyComponent.h"
 #include "BalloonFlightComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -259,7 +261,126 @@ void AFirstPersonCameraPawn::BeginPlay()
 
 	HandLowerAlpha = bStartEmpty ? 1.f : 0.f;
 	SetHandState(bStartEmpty ? EPlayerHandState::Empty : EPlayerHandState::Armed);
+
+	// Board the balloon. It may not be there yet (World Partition streaming), so keep looking until it is.
+	if (bRideBalloon && !GetBalloon() && !AttachToBalloon())
+	{
+		GetWorldTimerManager().SetTimer(BalloonSearchTimer, this, &AFirstPersonCameraPawn::RetryAttachToBalloon,
+			BalloonSearchInterval, /*bLoop=*/true);
+	}
 	SetupBalloonTickPrerequisite();
+}
+
+AActor* AFirstPersonCameraPawn::FindBalloon(const UWorld* World, const FVector& Location)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	AActor* Best = nullptr;
+	double BestDistSq = TNumericLimits<double>::Max();
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		if (IsValid(*It) && !It->IsA<APawn>() && It->FindComponentByClass<UBalloonFlightComponent>())
+		{
+			const double DistSq = FVector::DistSquared(It->GetActorLocation(), Location);
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				Best = *It;
+			}
+		}
+	}
+	return Best;
+}
+
+USceneComponent* AFirstPersonCameraPawn::FindBalloonSeat(const AActor* Balloon)
+{
+	if (!Balloon)
+	{
+		return nullptr;
+	}
+	TInlineComponentArray<USceneComponent*> Components(Balloon);
+	for (USceneComponent* Component : Components)
+	{
+		if (Component->ComponentHasTag(GetBalloonSeatTag()))
+		{
+			return Component;
+		}
+	}
+	return nullptr;
+}
+
+FTransform AFirstPersonCameraPawn::GetBalloonSeatTransform(const AActor* Balloon, const FVector& FallbackOffset)
+{
+	if (!Balloon)
+	{
+		return FTransform::Identity;
+	}
+	FTransform Seat = FTransform::Identity;
+	if (const USceneComponent* SeatComponent = FindBalloonSeat(Balloon))
+	{
+		Seat = SeatComponent->GetComponentTransform();
+	}
+	else
+	{
+		Seat = FTransform(FallbackOffset) * Balloon->GetActorTransform();
+	}
+	// The rider keeps its own size, whatever the balloon's scale.
+	Seat.SetScale3D(FVector::OneVector);
+	return Seat;
+}
+
+bool AFirstPersonCameraPawn::AttachToBalloon(AActor* InBalloon)
+{
+	AActor* Balloon = IsValid(InBalloon) ? InBalloon : RideBalloon.Get();
+	if (!IsValid(Balloon))
+	{
+		Balloon = FindBalloon(GetWorld(), GetActorLocation());
+	}
+	if (!IsValid(Balloon) || Balloon == this)
+	{
+		return false;
+	}
+
+	// Onto the seat; without one, onto the root at the fallback offset. The rider keeps its own scale.
+	USceneComponent* Seat = FindBalloonSeat(Balloon);
+	USceneComponent* Parent = Seat ? Seat : Balloon->GetRootComponent();
+	if (!Parent)
+	{
+		return false;
+	}
+	const FAttachmentTransformRules Rules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget,
+		EAttachmentRule::KeepWorld, /*bWeldSimulatedBodies=*/false);
+	if (!AttachToComponent(Parent, Rules))
+	{
+		return false;
+	}
+	if (!Seat)
+	{
+		SetActorRelativeLocation(FallbackSeatOffset);
+	}
+	RideBalloon = Balloon;
+	GetWorldTimerManager().ClearTimer(BalloonSearchTimer);
+	SetupBalloonTickPrerequisite();
+
+	// Boarding after possession: face the way the seat faces and start carrying the balloon's turning from here.
+	if (APlayerController* PC = Cast<APlayerController>(GetController()); PC && PC->IsLocalController())
+	{
+		PC->SetControlRotation(GetActorRotation());
+		LastParentYaw = Balloon->GetActorRotation().Yaw;
+		bHasParentYaw = true;
+		bHasLastViewRotation = false;
+	}
+	return true;
+}
+
+void AFirstPersonCameraPawn::RetryAttachToBalloon()
+{
+	if (GetBalloon() || AttachToBalloon())
+	{
+		GetWorldTimerManager().ClearTimer(BalloonSearchTimer);
+	}
 }
 
 void AFirstPersonCameraPawn::SetupBalloonTickPrerequisite()
