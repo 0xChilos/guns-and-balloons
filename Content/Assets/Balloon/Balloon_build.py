@@ -10,6 +10,8 @@ Interactive / animatable pieces (origin placed at their pivot):
 Fuel: 3 buckets (bones fuel_bucket = wood, fuel_bucket_coal, fuel_bucket_crystal), each with 6 slot bones
   fuel_<kind>_1..6 holding one piece; RIG["items"] lists the loose hand items exported as SM_Fuel_*.
 Damage: 10 bullet holes on the stove, bones stove_damage_1..10 (show 1..N, N = missing HP / 10).
+Ammo: the ammo box holds a 60-round cartridge stack seen through a sight slot in its front, in 6 levels of 10
+  rounds, bones ammo_stack_1..6 bottom to top (show 1..N for the rounds left).
 """
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
@@ -169,6 +171,7 @@ mk("WoodEnd", (0.72, 0.55, 0.32), (0.52, 0.37, 0.18), rough=0.8, snap=0.01, nsca
 mk("CoalLump", (0.17, 0.165, 0.16), (0.035, 0.035, 0.035), metal=0.3, rough=0.35, snap=0.012, nscale=22, ramp=(0.35, 0.6))
 mk("Crystal", None, None, emit=((0.25, 0.85, 1.0), 8.0))            # glows in game (M_Glow)
 mk("Ember", None, None, emit=((1.0, 0.10, 0.02), 20.0))            # bullet-hole cores, glow in game (M_Glow)
+mk("BrassGlow", None, None, emit=((0.16, 0.10, 0.03), 4.0))        # ammo heads in the sight slot: dim brass glow (M_Glow)
 mk("BareMetal", (0.52, 0.48, 0.42), (0.30, 0.28, 0.25), metal=0.9, rough=0.35, snap=0.01, nscale=20)   # torn edges
 
 # ---------------------------------------------------------------- helpers
@@ -1037,23 +1040,54 @@ wbox("AmmoCleat", AU - 0.06, AU + 0.06, AZ0 - 0.04, AZ0, 0.0, 0.06, "PropWood")
 PART = "ammo_box"
 bone("ammo_box", wp(FR, AU, AZ0, (AN0 + AN1) / 2), "basket")
 wbox("AmmoBack", AU - AW, AU + AW, AZ0, AZ1, AN0, AN0 + 0.015, "PropWood")
-wbox("AmmoFront", AU - AW, AU + AW, AZ0, AZ1, AN1 - 0.015, AN1, "PropWood")
+# Sight slot: a vertical window at the right edge of the front board (open, no glass: the atlas is opaque) shows the
+# right-hand column of the cartridge stack, whose brass heads glow dimly (M_Glow) so the level reads in poor light.
+# The right edge is the side the player sees past the gun rack. Brass frame, a tick between every two levels on its left.
+CD, CR = 0.0215, 0.0102                              # cartridge row / column pitch, shell radius
+SLOT_C = 4                                           # the column (0..4, left to right) behind the slot
+SLOT_U = AU + (SLOT_C - 2) * CD
+SU0, SU1 = SLOT_U - 0.016, SLOT_U + 0.016            # slot edges along the wall
+SB, SZ1 = 0.505, 0.775                               # stack floor (= slot bottom) and slot top
+wbox("AmmoFrontL", AU - AW, SU0, AZ0, AZ1, AN1 - 0.015, AN1, "PropWood")
+wbox("AmmoFrontR", SU1, AU + AW, AZ0, AZ1, AN1 - 0.015, AN1, "PropWood")
+wbox("AmmoFrontLow", SU0, SU1, AZ0, SB, AN1 - 0.015, AN1, "PropWood")
+wbox("AmmoFrontHigh", SU0, SU1, SZ1, AZ1, AN1 - 0.015, AN1, "PropWood")
 for k, sg in enumerate((-1, 1)):
     wbox(f"AmmoSide{k}", AU + sg * (AW - 0.0075) - 0.0075, AU + sg * (AW - 0.0075) + 0.0075,
          AZ0, AZ1, AN0 + 0.015, AN1 - 0.015, "PropWood")
 wbox("AmmoBottom", AU - AW, AU + AW, AZ0, AZ0 + 0.015, AN0, AN1, "PropWood")
-wbox("AmmoFill", AU - AW + 0.015, AU + AW - 0.015, AZ0 + 0.015, 0.70, AN0 + 0.015, AN1 - 0.015, "Coal")
+wbox("AmmoFloor", AU - AW + 0.015, AU + AW - 0.015, AZ0 + 0.015, SB, AN0 + 0.015, AN1 - 0.015, "PropWood")
 for i, z_ in enumerate((AZ0 + 0.012, AZ1 - 0.035)):
     wbox(f"AmmoBand{i}", AU - AW - 0.003, AU + AW + 0.003, z_, z_ + 0.026, AN0 - 0.001, AN1 + 0.003, "Iron")
-wbox("AmmoPlate", AU - 0.045, AU + 0.045, 0.60, 0.66, AN1, AN1 + 0.004, "Brass")
-shells, heads = [], []
-for r_, dn in enumerate((0.055, 0.085, 0.115)):
-    for c_ in range(4):
-        uu = AU - 0.042 + 0.028 * c_
-        shells.append(b_cyl((uu, -dn), 0.0125, 0.70, 0.80, seg=6))
-        heads.append(b_cyl((uu, -dn), 0.013, 0.80, 0.815, seg=6))
-fobj("AmmoShells", FU, many(*shells), "GaugeRed")
-fobj("AmmoShellHeads", FU, many(*heads), "Brass")
+FT = 0.007                                           # frame strip width
+wbox("AmmoSlotFrameL", SU0 - FT, SU0, SB - FT, SZ1 + FT, AN1, AN1 + 0.004, "Brass")
+wbox("AmmoSlotFrameR", SU1, SU1 + FT, SB - FT, SZ1 + FT, AN1, AN1 + 0.004, "Brass")
+wbox("AmmoSlotFrameLow", SU0, SU1, SB - FT, SB, AN1, AN1 + 0.004, "Brass")
+wbox("AmmoSlotFrameHigh", SU0, SU1, SZ1, SZ1 + FT, AN1, AN1 + 0.004, "Brass")
+# Cartridge stack: 60 rounds lying front to back, 12 rows of 5, brass heads toward the front. Every 2 rows (10 rounds)
+# is one level with its own bone ammo_stack_1..6 (bottom to top); the game shows levels 1..N for the rounds left
+# (7 states: 0..60 in steps of 10). The heads of the column behind the slot glow; the others are plain brass.
+AMMO_LEVELS, ROWS_PER_LEVEL = 6, 2
+ticks = []
+for lv in range(1, AMMO_LEVELS):                     # ticks left of the slot, between levels
+    z_ = SB + lv * ROWS_PER_LEVEL * CD
+    ticks.append(b_box((SU0 - FT - 0.005, z_, AN1 + 0.002), (0.010 if lv == 3 else 0.007, 0.003, 0.004)))
+fobj("AmmoSlotTicks", FW, many(*ticks), "Brass")
+for lv in range(1, AMMO_LEVELS + 1):
+    PART = f"ammo_stack_{lv}"
+    z_lv = SB + (lv - 0.5) * ROWS_PER_LEVEL * CD
+    bone(PART, wp(FR, SLOT_U, z_lv, (AN0 + AN1) / 2), "ammo_box")
+    shells, heads, glow = [], [], []
+    for r_ in range(ROWS_PER_LEVEL):
+        zc = SB + ((lv - 1) * ROWS_PER_LEVEL + r_ + 0.5) * CD
+        for c_ in range(5):
+            uc = AU + (c_ - 2) * CD
+            shells.append(b_cyl((uc, zc), CR, AN0 + 0.018, AN1 - 0.023, seg=6))
+            (glow if c_ == SLOT_C else heads).append(b_cyl((uc, zc), CR + 0.0004, AN1 - 0.023, AN1 - 0.016, seg=6))
+    fobj(f"AmmoStack{lv}", FW, many(*shells), "GaugeRed")
+    fobj(f"AmmoStackHeads{lv}", FW, many(*heads), "Brass")
+    fobj(f"AmmoStackGlow{lv}", FW, many(*glow), "BrassGlow")
+PART = "ammo_box"
 for k, (u0, u1) in enumerate(((AU - AW, AU - 0.03), (AU + 0.03, AU + AW))):   # hinge knuckles on the box
     fobj(f"AmmoHinge{k}", FH, b_cyl((AZ1 + 0.008, AN0 - 0.004), 0.007, u0, u1, seg=6), "Iron")
 PART = "ammo_lid"                    # rotates around its bone axis (the hinge, along the wall); rest = closed

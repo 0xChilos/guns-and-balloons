@@ -1,7 +1,62 @@
 #include "AmmoSupplyComponent.h"
 
+#include "Components/SkinnedMeshComponent.h"
+#include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
 #include "GunComponent.h"
+
+void UAmmoSupplyComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	UpdateStackDisplay();
+}
+
+void UAmmoSupplyComponent::SetRounds(int32 NewRounds)
+{
+	Rounds = FMath::Max(-1, NewRounds);
+	UpdateStackDisplay();
+}
+
+int32 UAmmoSupplyComponent::StackLevelsFor(int32 InRounds, int32 InRoundsPerLevel, int32 Levels)
+{
+	if (InRounds < 0)
+	{
+		return Levels;
+	}
+	return FMath::Clamp(FMath::DivideAndRoundUp(InRounds, FMath::Max(1, InRoundsPerLevel)), 0, Levels);
+}
+
+void UAmmoSupplyComponent::UpdateStackDisplay() const
+{
+	const AActor* Owner = GetOwner();
+	if (!Owner || StackBonePrefix.IsEmpty())
+	{
+		return;
+	}
+	const int32 Shown = GetShownStackLevels();
+	// Part meshes that follow BP_Balloon's Mesh (leader pose) take its bone visibility and ignore their own,
+	// so hiding on every skinned mesh that has the bones reaches the one that draws the stack either way.
+	TInlineComponentArray<USkinnedMeshComponent*> Meshes(Owner);
+	for (USkinnedMeshComponent* Mesh : Meshes)
+	{
+		for (int32 Level = 1; Level <= StackLevels; ++Level)
+		{
+			const FName Bone(*FString::Printf(TEXT("%s%d"), *StackBonePrefix, Level));
+			if (Mesh->GetBoneIndex(Bone) == INDEX_NONE)
+			{
+				break;   // this mesh has no stack
+			}
+			if (Level <= Shown)
+			{
+				Mesh->UnHideBoneByName(Bone);
+			}
+			else
+			{
+				Mesh->HideBoneByName(Bone, PBO_None);
+			}
+		}
+	}
+}
 
 bool UAmmoSupplyComponent::AcceptsHit(const FHitResult& Hit) const
 {
@@ -47,6 +102,7 @@ bool UAmmoSupplyComponent::GiveRound(APawn* InstigatorPawn)
 	if (Rounds > 0)
 	{
 		--Rounds;
+		UpdateStackDisplay();
 	}
 	OnRoundTaken.Broadcast(this, InstigatorPawn);
 	return true;
