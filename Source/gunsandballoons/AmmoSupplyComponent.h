@@ -34,9 +34,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Ammo")
 	int32 GetRounds() const { return Rounds; }
 
-	/** Sets the rounds left; -1 = unlimited (the run's ammo, UBalloonRunSubsystem). */
+	/** Sets the rounds left; -1 = unlimited (the run's ammo, UBalloonRunSubsystem). Updates the stack display. */
 	UFUNCTION(BlueprintCallable, Category = "Ammo")
-	void SetRounds(int32 NewRounds) { Rounds = FMath::Max(-1, NewRounds); }
+	void SetRounds(int32 NewRounds);
+
+	/**
+	 * How many stack levels to show for Rounds: every started RoundsPerLevel shows one more level (1..10 rounds = 1,
+	 * 11..20 = 2, ...), capped at Levels. Unlimited (-1) shows them all, empty shows none.
+	 */
+	static int32 StackLevelsFor(int32 InRounds, int32 InRoundsPerLevel, int32 Levels);
+
+	/** Stack levels shown now (0..StackLevels). */
+	UFUNCTION(BlueprintPure, Category = "Ammo|Display")
+	int32 GetShownStackLevels() const { return StackLevelsFor(Rounds, RoundsPerLevel, StackLevels); }
 
 	/**
 	 * Give one round to the pawn's equipped gun. Returns false, taking nothing, if the supply is empty
@@ -60,6 +70,8 @@ public:
 	FOnAmmoRoundTaken OnRoundRefused;
 
 protected:
+	virtual void BeginPlay() override;
+
 	/** Rounds this supply holds; -1 = unlimited. Needs tuning: the design value is TBD (weapons.md). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ammo", meta = (ClampMin = "-1"))
 	int32 Rounds = -1;
@@ -67,4 +79,23 @@ protected:
 	/** Empty: the whole actor is the supply. Otherwise only hits on these bones of the actor's skinned mesh. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ammo")
 	TArray<FName> HitBones;
+
+	/**
+	 * Cartridge stack seen through the ammo box's sight slot (docs/features/weapons.md): bones <Prefix>1..StackLevels,
+	 * bottom to top, on the owner's skinned meshes. Levels above GetShownStackLevels() are hidden. Owners without
+	 * these bones are left alone.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ammo|Display")
+	FString StackBonePrefix = TEXT("ammo_stack_");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ammo|Display", meta = (ClampMin = "1"))
+	int32 StackLevels = 6;
+
+	/** Rounds per stack level (60 rounds in 6 levels). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ammo|Display", meta = (ClampMin = "1"))
+	int32 RoundsPerLevel = 10;
+
+private:
+	/** Shows stack levels 1..GetShownStackLevels() and hides the rest. */
+	void UpdateStackDisplay() const;
 };
