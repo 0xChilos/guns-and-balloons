@@ -23,7 +23,8 @@ ANemesisCropDuster::ANemesisCropDuster()
 		NemesisModel::Use(Engine, EngineMesh.Object);
 		NemesisCollision::None(Wings); // the body mesh has the wings
 		Wings->SetVisibility(false);
-		if (UStaticMeshComponent* P = MakePart(TEXT("Prop"), PropMesh.Object, FVector(340.f, 0.f, 0.f)))
+		// The prop's pivot in CropDuster.blend (moved from 3.4 m when the engine got 0.6 m longer, 2026-12-06).
+		if (UStaticMeshComponent* P = MakePart(TEXT("Prop"), PropMesh.Object, FVector(400.f, 0.f, 0.f)))
 		{
 			Props.Add(P);
 			EngineZones.Add(P);
