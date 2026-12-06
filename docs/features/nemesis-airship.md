@@ -26,7 +26,7 @@ Constant pressure that drives the player forward. The distance to the airship is
 | Rocket | Fixed trajectory (a curve) to an intercept point; not guided, doesn't self-detonate. Damages only on a direct hit on the basket + slows the balloon | Dodge (change course/speed) or shoot it down with one shot |
 | Bomber | One; takes a position ahead of and above the balloon and never changes it until shot down. Drops parachute mines from the left wing, from under the fuselage, then from the right wing, around the balloon's course | Shoot it down (the wing engines are visible from behind) or fly around the mines |
 | Parachute mine | Descends slowly | Fly around it or shoot it |
-| Crop duster | Launches from the airship, takes a position to the right or left of the balloon and never changes side or distance until shot down; fires at the basket | Hit the engine or the fuselage. The engine sticks out 1.4 m ahead of the nose (lengthened 2026-12-06 to make it easier to see) |
+| Crop duster | Launches from the airship, takes a position to the right or left of the balloon (a random side; the free one if the picked side is taken) and never changes side or distance until shot down; fires at the basket | Hit the engine or the fuselage. The engine sticks out about 1.9 m ahead of the nose (lengthened twice on 2026-12-06 to make it easier to see); the engine casing is wider than the body, and three bent exhaust pipes per side, spaced apart, curve out from its lower part and up, and cough fire while it runs (2026-12-06; no smoke), so the eye goes to the engine. A body hit that does not down the plane leaves a hole, throws splinters, makes the plane jink sideways and rock slowly, like a plane shoved by a gust, each swing smaller, before it flies back to its slot, and the body smokes grey, more with every hit |
 
 Planes don't change altitude. They never fly through the balloon, other enemies (the airship, towers, beacons, AA guns) or each other: at their height a plane flies around them, and planes keep a gap between them. Enemies shoot straight at the basket, with no correction for bullet drop. Biome enemies (tower cannon, beacon, birds, patrols, AA gun) are described in [biomes.md](biomes.md).
 
@@ -63,7 +63,7 @@ Bullets and shells (crop duster, tower cannon) count only if they pass within 1.
 | Hits to shoot down a plane | Engine: 1 from any weapon. Fuselage: revolver 4, shotgun 3 (one shot = one hit), rifle 2 | Decision 2026-11-14 |
 | Mines in the air at once | 3 | Prototype |
 | Mine damage radius | 4 m | Prototype (was 8 m, then 5 m) |
-| Engine health | 100 | TBD, prototype |
+| Engine health | 100 (the balloon's shared health, also repaired by the wrench; 2026-12-06) | TBD, prototype |
 | Airship height above the balloon's trail | 15 m | Prototype |
 
 ## Dependencies

@@ -148,7 +148,7 @@ Take or drop it through the pawn: `TakeHandItem(GetFuelHand())` / `ConsumeHeldIt
 | `GetHealth()` / `GetHealth01()` / `IsDepleted()` | BlueprintPure | Current / normalized / at zero |
 | `AcceptsPointHit(Component, Bone)` | BlueprintPure | Damage filter: tagged component, else walk from the hit bone to the root; first `IgnoredBones`/`DamageBones` match decides |
 | `OnHealthChanged(Health, NewHealth, Delta)` | BlueprintAssignable | Every change (damage decals later) |
-| `OnDepleted` / `OnRestored` | BlueprintAssignable | Reaching 0 ("balloon destroyed", no game over yet) / leaving 0 |
+| `OnDepleted` / `OnRestored` | BlueprintAssignable | Reaching 0 ("balloon destroyed"; `UEngineHealthComponent` follows this health and ends the run) / leaving 0 |
 
 ### `UStoveVfxComponent` (`StoveVFX_0`)
 | Property | Default | Edit | Notes |
@@ -175,7 +175,7 @@ Take or drop it through the pawn: `TakeHandItem(GetFuelHand())` / `ConsumeHeldIt
 The stove ticks in `TG_PrePhysics`, adds itself as a flight tick prerequisite, and publishes `SetFlightModifier("Stove", 0, multiplier)` when changed. Other flight modifiers multiply with it; effective target speed remains clamped to flight MinSpeed/MaxSpeed. EndPlay clears the modifier and prerequisite. Use TargetSpeed 100 when checking x2 so MaxSpeed does not mask it.
 
 ## How to use it
-Add Stove and Health to the balloon owner; the stove discovers both Health and Flight in BeginPlay if unassigned. Overheat calls Health.ApplyDamage; other systems use ApplyDamage/Repair directly. OnDepleted is the balloon-destroyed integration event; game-over flow remains external. Run `configure_balloon_health.py` after the C++ build: it sets DamageBones = basket (with child bones), IgnoredBones = balloon and tags the basket collision boxes. Point damage counts once despite the matching actor any-damage callback. Repair is allowed only through the stove; Health.Repair stays a generic API, so repairs go through `UStoveComponent::ApplyRepair` (the wrench; later the safe zone), with `AcceptsRepairHit` for aimed tools.
+Add Stove and Health to the balloon owner; the stove discovers both Health and Flight in BeginPlay if unassigned. Overheat calls Health.ApplyDamage; other systems use ApplyDamage/Repair directly. OnDepleted is the balloon-destroyed integration event; the game over comes from `UEngineHealthComponent`, which follows this health (2026-12-06), so a wrench repair also restores the health that decides death. Run `configure_balloon_health.py` after the C++ build: it sets DamageBones = basket (with child bones), IgnoredBones = balloon and tags the basket collision boxes. Point damage counts once despite the matching actor any-damage callback. Repair is allowed only through the stove; Health.Repair stays a generic API, so repairs go through `UStoveComponent::ApplyRepair` (the wrench; later the safe zone), with `AcceptsRepairHit` for aimed tools.
 
 Typical Blueprint calls: get the stove with `FindStove(BalloonActor)`, then read `GetTemperature01` / `GetBurnTime01` for UI, bind `OnOverheatChanged` for warnings, call `AddFuel` from scripted events (door must be open), `ApplyCooling` for water/foam effects, and set `HeatRate` from a biome. Refill buckets with `AddFuel(Amount)` on each `UFuelSupplyComponent`.
 

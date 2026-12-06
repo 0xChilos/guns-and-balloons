@@ -1,6 +1,6 @@
 # Stove engine
 
-> **Status:** In progress · **Owner:** Rostik · **Updated:** 2026-11-16
+> **Status:** In progress · **Owner:** Rostik · **Updated:** 2026-12-06
 
 ## Why
 A constant small task for the player's hands: keep the fire going, balancing speed against the risk of overheating.
@@ -26,7 +26,7 @@ The same bucket takes a piece back; another bucket returns it to its own bucket 
 - **Fire extinguisher:** a jet aimed at the body, the door or the firebox lowers the current and the target temperature, keeping the burn time. Obstacles block the jet; at 0 the stove goes out. Strength and range are TBD in the [fire extinguisher](fire-extinguisher.md).
 - **Door:** fuel can be thrown in only while it is open; open, heat is lost faster; it has to be closed. In `BP_Balloon` it opens with `DoorOpenAngle = -100°`.
 - **The engine body = the balloon's health.** Damage comes from overheating and from hits on **any part of the basket** (stove, door, bucket, panel, walls and floor); hits on the envelope don't reduce this pool. **The balloon can only be repaired through the stove.** Damage shows on the casing: every **10 HP lost** adds a new bullet hole: black soot, torn bright edges and a red glow in the centre, as if you see into the engine. Up to 10 holes (0 HP), all on the stove faces and lid the player sees from inside the basket, appearing in a random order. Repairs remove them again (one per 10 HP restored, newest first). **The player repairs with the [wrench](wrench.md):** every ratchet turn on the stove (body, door or firebox) closes one hole (TBD +10 HP), so more holes take more turns.
-  The shared `UHealthComponent` has public `ApplyDamage` / `Repair`; point damage is taken by the `basket` bone with all its children except the envelope branch `balloon`, and by basket collisions tagged `BasketDamage`. At 0 health: the `OnDepleted` event ("balloon destroyed"), no game over yet.
+  The shared `UHealthComponent` has public `ApplyDamage` / `Repair`; point damage is taken by the `basket` bone with all its children except the envelope branch `balloon`, and by basket collisions tagged `BasketDamage`. At 0 health the run ends: `UEngineHealthComponent` follows this health (2026-12-06), so enemy hits, overheating and wrench repairs all move the one health that decides death; the death screen names the enemy, or "THE ENGINE GAVE OUT" after overheating.
 - **VFX:** accepted fuel gives a short orange flash of embers in the firebox; overheating gives dark smoke above the stove; every visible bullet hole gives off a thin stream of dark smoke. After cooling down no new smoke appears and the existing smoke disperses. Style: blocky PS1 sprites; the `StoveVFX` parameters are TBD for tuning.
 
 ### Temperature and speed
@@ -82,7 +82,7 @@ With fuel in hand, clicking a weapon rack or an item does nothing, and levers ca
 - [x] Models for two more buckets: the balloon model has 3 stores with 6 spots each (crate, sack, bucket).
 - [x] Fuel choice (D1): 3 separate buckets; the same one takes a piece back, another swaps. If the target is empty or the return isn't possible, the hand and supplies don't change.
 - [x] Door (D2): only an open firebox; a later decision removed opening the door by clicking the firebox.
-- [x] Health (D3): shared by the stove and the balloon; at 0 an event, no game over.
+- [x] Health (D3): shared by the stove and the balloon; at 0 the run ends (2026-12-06).
 - [x] Heating (D4): the target accumulates, the rate is configurable; crystal is instant.
 - [x] Speed (D5): a `Stove` multiplier, not acceleration.
 - [x] Overflow (D6): refused, the fuel stays in the hand.

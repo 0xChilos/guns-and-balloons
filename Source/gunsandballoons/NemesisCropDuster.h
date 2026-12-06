@@ -73,12 +73,25 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "CropDuster")
 	TSubclassOf<ANemesisBullet> BulletClass;
 
+	/** Seconds between exhaust coughs (each side puffs from one of its stacks), min / max. TBD */
+	UPROPERTY(EditAnywhere, Category = "CropDuster|Exhaust", meta = (ClampMin = "0.02"))
+	float ExhaustIntervalMin = 0.08f;
+
+	UPROPERTY(EditAnywhere, Category = "CropDuster|Exhaust", meta = (ClampMin = "0.02"))
+	float ExhaustIntervalMax = 0.18f;
+
 	/** Automatic gun turret on the back (turns to the basket; hits on it count as fuselage). */
 	UPROPERTY(VisibleAnywhere, Category = "CropDuster")
 	TObjectPtr<UStaticMeshComponent> Turret;
 
 private:
 	void FireBullet();
+	/** Flame coughed from the exhaust stacks on the engine (2026-12-06: shows the engine is the live, weak part). */
+	void TickExhaust(float DeltaSeconds);
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	TWeakObjectPtr<class AGunSmoke> ExhaustFlame;
+	float ExhaustTimer = 0.f;
 
 	int32 Side = 1;
 	bool bWarned = false;

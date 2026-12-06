@@ -16,6 +16,8 @@
 #include "RifleComponent.h"
 #include "ShotgunComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Engine/StaticMesh.h"
+#include "GunSmoke.h"
 
 ANemesisPlane::ANemesisPlane()
 {
@@ -142,6 +144,7 @@ void ANemesisPlane::Tick(float DeltaSeconds)
 		return;
 	}
 	Fly(DeltaSeconds);
+	TickBodySmoke(DeltaSeconds);
 	if (bLeaving)
 	{
 		if (StateTime > LeaveTime) Destroy();
@@ -195,6 +198,24 @@ void ANemesisPlane::Fly(float DeltaSeconds)
 	Velocity.Z = 0.f;
 
 	FVector NewPos = Pos + Velocity * DeltaSeconds;
+	// A body hit's jink: a sideways kick that fades out, on top of the flight (the slot pulls it back after).
+	// The wobble: a damped rocking, like a plane shoved by a gust. It banks into the jink, then roll and
+	// yaw swing back and forth at one slow rate (yaw a quarter swing behind roll), each swing smaller.
+	FRotator Wobble = FRotator::ZeroRotator;
+	if (DodgeLeft > 0.f)
+	{
+		const float Done01 = 1.f - DodgeLeft / DodgeTime;
+		// Sideways push eases in and out over the first ~70% of the wobble.
+		NewPos += DodgeVelocity * FMath::Sin(PI * FMath::Min(1.f, Done01 * 1.4f)) * DeltaSeconds;
+		const float Phase = 2.f * PI * DodgeWobbles * Done01;
+		const float Fade = FMath::SmoothStep(0.f, 0.05f, Done01) * FMath::Square(1.f - Done01);
+		Wobble.Roll = DodgeSign * DodgeBank * FMath::Cos(Phase) * Fade;
+		Wobble.Yaw = DodgeSign * DodgeYaw * FMath::Sin(Phase) * Fade;
+		Wobble.Pitch = DodgePitch * FMath::Sin(2.f * Phase) * Fade;
+		DodgeLeft -= DeltaSeconds;
+	}
+	// Ease towards the target attitude, so a new hit mid-wobble (or the wobble's end) never snaps.
+	Wobble = FMath::RInterpTo(LastWobble, Wobble, DeltaSeconds, 10.f);
 	NewPos.Z = FixedZ;
 	NewPos = KeepClear(NewPos);
 
@@ -204,7 +225,13 @@ void ANemesisPlane::Fly(float DeltaSeconds)
 	FVector Face = Velocity.SizeSquared() > FMath::Square(150.f) ? Velocity : Fwd;
 	if (bOnRoute) Face = Velocity.SizeSquared() > 1.f ? Velocity : GetActorForwardVector(); // patrolling: nose along the route
 	else if (!bLeaving && FVector::DotProduct(Face.GetSafeNormal(), Fwd) < 0.5f) Face = Fwd;
-	const FRotator Rot = FMath::RInterpTo(GetActorRotation(), FRotator(0.f, Face.Rotation().Yaw, 0.f), DeltaSeconds, 2.f);
+	FRotator Steady = GetActorRotation();
+	Steady.Yaw -= LastWobble.Yaw;
+	FRotator Rot = FMath::RInterpTo(FRotator(0.f, Steady.Yaw, 0.f), FRotator(0.f, Face.Rotation().Yaw, 0.f), DeltaSeconds, 2.f);
+	LastWobble = Wobble;
+	Rot.Yaw += Wobble.Yaw;
+	Rot.Pitch = Wobble.Pitch;
+	Rot.Roll = Wobble.Roll;
 	SetActorLocationAndRotation(NewPos, Rot);
 }
 
@@ -360,6 +387,8 @@ void ANemesisPlane::GoDown(bool bEngine)
 	bDown = true;
 	UNemesisRadarSubsystem::RemoveFromRadar(this); // it still falls for FallTime, but is no threat
 	StateTime = 0.f;
+	BodySmokeStream.Stop(); // the falling plane's smoke and fire take over
+	DodgeLeft = 0.f;
 	SmokeStream.Start(GetWorld(), NemesisFx::EKind::EngineSmoke, bEngine ? 32.f : 20.f); // dense: the plane falls fast
 	if (!bEngine)
 	{
@@ -374,6 +403,7 @@ void ANemesisPlane::EndPlay(const EEndPlayReason::Type Reason)
 {
 	SmokeStream.Stop();
 	FireStream.Stop();
+	BodySmokeStream.Stop();
 	Super::EndPlay(Reason);
 }
 
@@ -408,6 +438,8 @@ void ANemesisPlane::HandlePointDamage(AActor* DamagedActor, float Damage, AContr
 	}
 
 	const int32 Hits = FuselageHitsFor(DamageCauser);
+	// Every bullet or pellet leaves its hole and splinters (feedback: the body was hit, not the engine).
+	ReactToBodyHit(HitComponent, HitLocation, ShotFromDirection);
 	if (Hits <= 0) return; // another pellet of the same shotgun shot
 	FuselageHealth = FMath::Max(0.f, FuselageHealth - 1.f / Hits);
 	UE_LOG(LogTemp, Log, TEXT("%s fuselage hit (1/%d): %.2f left"), *GetName(), Hits, FuselageHealth);
@@ -415,5 +447,91 @@ void ANemesisPlane::HandlePointDamage(AActor* DamagedActor, float Damage, AContr
 	{
 		UE_LOG(LogTemp, Log, TEXT("%s fuselage destroyed: on fire"), *GetName());
 		GoDown(false);
+		return;
 	}
+	// Still flying: it jinks to one side, banking, then flies back to its slot.
+	DodgeSign = FMath::RandBool() ? 1.f : -1.f;
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, GetBalloonForward()).GetSafeNormal();
+	DodgeVelocity = Right * DodgeSign * DodgeSpeed;
+	DodgeLeft = DodgeTime;
+}
+
+void ANemesisPlane::ReactToBodyHit(UPrimitiveComponent* HitComponent, const FVector& HitLocation, const FVector& ShotDirection)
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+	// The surface at the hit: trace the hit part along the shot both ways and keep the face nearest the hit.
+	FVector Point = HitLocation;
+	FVector Normal = -ShotDirection.GetSafeNormal();
+	if (Normal.IsNearlyZero()) Normal = (HitLocation - GetActorLocation()).GetSafeNormal();
+	if (HitComponent)
+	{
+		const FVector D = ShotDirection.GetSafeNormal();
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(PlaneHole), true);
+		double Best = 80.0;
+		for (const double Sign : { 1.0, -1.0 })
+		{
+			FHitResult Hit;
+			if (!D.IsNearlyZero() && HitComponent->LineTraceComponent(Hit, HitLocation - D * Sign * 60.0, HitLocation + D * Sign * 60.0, Params))
+			{
+				const double Dist = FVector::Dist(Hit.ImpactPoint, HitLocation);
+				if (Dist < Best) { Best = Dist; Point = Hit.ImpactPoint; Normal = Hit.ImpactNormal; }
+			}
+		}
+	}
+
+	// The hole: a thin dark disc on the surface, carried by the part that was hit.
+	static TWeakObjectPtr<UStaticMesh> DiscMesh;
+	static TWeakObjectPtr<UMaterialInterface> DarkMaterial;
+	if (!DiscMesh.IsValid()) DiscMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (!DarkMaterial.IsValid()) DarkMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Assets/Nemesis/MI_Nemesis_Dark.MI_Nemesis_Dark"));
+	USceneComponent* Carrier = HitComponent ? static_cast<USceneComponent*>(HitComponent) : Root.Get();
+	UStaticMeshComponent* HoleMark = nullptr;
+	if (Holes.Num() < MaxHoles)
+	{
+		HoleMark = NewObject<UStaticMeshComponent>(this);
+		HoleMark->SetStaticMesh(DiscMesh.Get());
+		if (DarkMaterial.IsValid()) HoleMark->SetMaterial(0, DarkMaterial.Get());
+		HoleMark->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		HoleMark->SetGenerateOverlapEvents(false);
+		HoleMark->SetCastShadow(false);
+		HoleMark->SetCanEverAffectNavigation(false);
+		HoleMark->SetMobility(EComponentMobility::Movable);
+		HoleMark->RegisterComponent();
+		AddInstanceComponent(HoleMark);
+		Holes.Add(HoleMark);
+	}
+	else
+	{
+		HoleMark = Holes[NextHole];
+		NextHole = (NextHole + 1) % Holes.Num();
+		HoleMark->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	}
+	if (HoleMark)
+	{
+		const float Size = HoleSize * FMath::FRandRange(0.8f, 1.2f);
+		HoleMark->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Normal).Rotator(), Point + Normal * 1.f,
+			FVector(Size / 100.f, Size / 100.f, 0.03f))); // the basic cylinder is 1 m across, 1 m tall
+		HoleMark->AttachToComponent(Carrier, FAttachmentTransformRules::KeepWorldTransform);
+	}
+
+	// Splinters and dust thrown out of the hole.
+	if (AGunSmoke* Dust = NemesisFx::Spawn(World, NemesisFx::EKind::HitDust))
+	{
+		const FGunSmokePuffs P = NemesisFx::Puffs(NemesisFx::EKind::HitDust);
+		Dust->Emit(P, 6, Point + Normal * 10.f, Normal, Velocity);
+		Dust->SetLifeSpan(P.LifeMax + 0.5f);
+	}
+}
+
+void ANemesisPlane::TickBodySmoke(float DeltaSeconds)
+{
+	if (bDown || Holes.IsEmpty() || FuselageHealth >= 1.f) return;
+	if (!BodySmokeStream.IsActive()) BodySmokeStream.Start(GetWorld(), NemesisFx::EKind::BodySmoke, 0.f);
+	// From the newest hole; thin after one hit, thick just before the body gives out.
+	BodySmokeStream.Rate = BodySmokeRate * (1.f - FuselageHealth);
+	const UStaticMeshComponent* Newest = Holes.Num() < MaxHoles ? Holes.Last().Get() : Holes[(NextHole + Holes.Num() - 1) % Holes.Num()].Get();
+	if (!Newest) return;
+	const FVector Out = Newest->GetUpVector();
+	BodySmokeStream.Tick(DeltaSeconds, Newest->GetComponentLocation() + Out * 15.f, (Out + FVector::UpVector).GetSafeNormal(), Velocity);
 }

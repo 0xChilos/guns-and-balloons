@@ -6,6 +6,8 @@
 #include "NemesisTargetSubsystem.h"
 #include "NemesisBullet.h"
 #include "NemesisPlaceholder.h"
+#include "NemesisFx.h"
+#include "GunSmoke.h"
 #include "UObject/ConstructorHelpers.h"
 
 ANemesisCropDuster::ANemesisCropDuster()
@@ -23,8 +25,8 @@ ANemesisCropDuster::ANemesisCropDuster()
 		NemesisModel::Use(Engine, EngineMesh.Object);
 		NemesisCollision::None(Wings); // the body mesh has the wings
 		Wings->SetVisibility(false);
-		// The prop's pivot in CropDuster.blend (moved from 3.4 m when the engine got 0.6 m longer, 2026-12-06).
-		if (UStaticMeshComponent* P = MakePart(TEXT("Prop"), PropMesh.Object, FVector(400.f, 0.f, 0.f)))
+		// The prop's pivot in CropDuster.blend (3.4 m, then 4.0 m and 4.5 m as the engine got longer, 2026-12-06).
+		if (UStaticMeshComponent* P = MakePart(TEXT("Prop"), PropMesh.Object, FVector(450.f, 0.f, 0.f)))
 		{
 			Props.Add(P);
 			EngineZones.Add(P);
@@ -65,6 +67,7 @@ FVector ANemesisCropDuster::GetSlotLocation() const
 void ANemesisCropDuster::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	TickExhaust(DeltaSeconds);
 	// The automatic turret keeps its barrels on the basket.
 	UNemesisTargetSubsystem* T = UNemesisTargetSubsystem::Get(this);
 	if (Turret && !IsDown() && T && T->GetBalloon())
@@ -73,6 +76,43 @@ void ANemesisCropDuster::Tick(float DeltaSeconds)
 		const FRotator Want(FMath::Clamp(To.Rotation().Pitch, -30.f, 45.f), To.Rotation().Yaw, 0.f);
 		Turret->SetWorldRotation(FMath::RInterpTo(Turret->GetComponentRotation(), Want, DeltaSeconds, 6.f));
 	}
+}
+
+namespace
+{
+	// Tops of the exhaust stacks in SM_CropDuster_Engine (CropDuster.blend, 2026-12-06), engine space, cm;
+	// three per side, bent pipes from the lower casing that curve out and up, 40 cm apart.
+	// Index 0..2: left (-Y), 3..5: right (+Y).
+	const FVector ExhaustTips[] = {
+		FVector(265.f, -170.f, 17.f), FVector(305.f, -172.f, 15.f), FVector(345.f, -173.f, 14.f),
+		FVector(265.f, 170.f, 17.f), FVector(305.f, 172.f, 15.f), FVector(345.f, 173.f, 14.f) };
+}
+
+void ANemesisCropDuster::TickExhaust(float DeltaSeconds)
+{
+	if (IsDown() || !Engine || !Engine->GetStaticMesh() || Props.IsEmpty()) return; // cube fallback: no stacks
+	ExhaustTimer -= DeltaSeconds;
+	if (ExhaustTimer > 0.f) return;
+	ExhaustTimer = FMath::FRandRange(ExhaustIntervalMin, FMath::Max(ExhaustIntervalMin, ExhaustIntervalMax));
+	AGunSmoke* Flame = ExhaustFlame.Get();
+	if (!Flame) { Flame = NemesisFx::Spawn(GetWorld(), NemesisFx::EKind::ExhaustFlame); ExhaustFlame = Flame; }
+	if (!Flame) return;
+	const FGunSmokePuffs F = NemesisFx::Puffs(NemesisFx::EKind::ExhaustFlame);
+	const FTransform& T = Engine->GetComponentTransform();
+	for (const FVector& Tip : ExhaustTips)
+	{
+		// A cough: a tongue of flame out of every stack (no smoke: the stacks only burn, 2026-12-06).
+		const FVector Dir = T.TransformVectorNoScale(FVector(0.f, Tip.Y > 0.f ? 0.27f : -0.27f, 0.96f));
+		const FVector At = T.TransformPosition(Tip);
+		Flame->Emit(F, 3, At + Dir * 5.f, Dir, Velocity);
+	}
+}
+
+void ANemesisCropDuster::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// The last flames fade on their own, then the effect actor goes.
+	if (AGunSmoke* Flame = ExhaustFlame.Get()) Flame->SetLifeSpan(NemesisFx::Puffs(NemesisFx::EKind::ExhaustFlame).LifeMax + 0.5f);
+	Super::EndPlay(Reason);
 }
 
 void ANemesisCropDuster::TickAttack(float DeltaSeconds)
