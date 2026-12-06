@@ -188,7 +188,7 @@ metal_img = new_img("BAKE_Metal", ATLAS, ATLAS, True)
 ao_img = new_img("BAKE_AO", ATLAS, ATLAS, True)
 disp_img = new_img("T_Balloon_Radar", 256, 256)
 dump_img = new_img("BAKE_Dump", 64, 64, True)          # display faces write here in data passes
-GLOW = {"AB_Fire", "AB_Lamp", "AB_Crystal", "AB_Ember", "AB_BrassGlow"}
+GLOW = {"AB_Fire", "AB_Lamp", "AB_Crystal", "AB_Ember", "AB_BrassGlow", "AB_BrassGlowDeep"}
 
 bake_mats, metal_vals = [], []
 for i, m in enumerate(MATS):
