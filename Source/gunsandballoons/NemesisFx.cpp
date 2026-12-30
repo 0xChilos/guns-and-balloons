@@ -61,6 +61,25 @@ namespace NemesisFx
 			P.Density = 4.f; P.LifeMin = 2.f; P.LifeMax = 3.5f;
 			P.Buoyancy = 50.f; P.CoolTime = 1.5f; P.InheritVelocity = 0.f;
 			break;
+		// 2026-12-06, TBD: tune after playtest.
+		case EKind::HitDust:
+			P.SpeedMin = 150.f; P.SpeedMax = 450.f; P.ConeAngle = 45.f;
+			P.StartRadius = 18.f; P.EndRadius = 80.f; P.GrowTime = 0.3f;
+			P.Density = 5.f; P.LifeMin = 0.4f; P.LifeMax = 0.9f;
+			P.Buoyancy = 20.f; P.CoolTime = 0.6f; P.InheritVelocity = 0.9f;
+			break;
+		case EKind::ExhaustFlame:
+			P.SpeedMin = 220.f; P.SpeedMax = 420.f; P.ConeAngle = 10.f;
+			P.StartRadius = 30.f; P.EndRadius = 75.f; P.GrowTime = 0.15f;
+			P.Density = 8.f; P.LifeMin = 0.18f; P.LifeMax = 0.38f;
+			P.Buoyancy = 150.f; P.CoolTime = 0.25f; P.InheritVelocity = 0.95f;
+			break;
+		case EKind::BodySmoke:
+			P.SpeedMin = 30.f; P.SpeedMax = 90.f; P.ConeAngle = 25.f;
+			P.StartRadius = 25.f; P.EndRadius = 140.f; P.GrowTime = 1.f;
+			P.Density = 3.f; P.LifeMin = 1.2f; P.LifeMax = 2.2f;
+			P.Buoyancy = 50.f; P.CoolTime = 1.5f; P.InheritVelocity = 0.3f;
+			break;
 		}
 		return P;
 	}
@@ -109,6 +128,9 @@ namespace NemesisFx
 			S->Turbulence = 160.f; S->TurbulenceScale = 180.f; S->TurbulenceSpeed = 0.7f;
 			break;
 		case EKind::BlastSmoke:  S->Color = FLinearColor(0.035f, 0.032f, 0.03f); S->MaxOpacity = 0.9f; break;
+		case EKind::HitDust:     S->Color = FLinearColor(0.45f, 0.36f, 0.26f); S->MaxOpacity = 0.95f; break; // splinters, canvas dust
+		case EKind::ExhaustFlame: S->Color = FLinearColor(0.5f, 0.11f, 0.02f); S->MaxOpacity = 1.f; break;
+		case EKind::BodySmoke:   S->Color = FLinearColor(0.22f, 0.21f, 0.2f); S->MaxOpacity = 0.85f; break;
 		}
 		S->FinishSpawning(FTransform::Identity);
 		return S;

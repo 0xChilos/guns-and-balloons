@@ -348,8 +348,9 @@ void ANemesisAirship::LaunchBomber()
 void ANemesisAirship::LaunchCropDuster(bool bOwn)
 {
 	if (!CropDusterClass || !Balloon.IsValid()) return;
-	// Take the free side: right if nobody holds it, else left.
-	const int32 Side = IsCropDusterSideTaken(1, nullptr) ? -1 : 1;
+	// A random side (2026-12-06: was always right first); if that one is held and the other is free, the other.
+	int32 Side = FMath::RandBool() ? 1 : -1;
+	if (IsCropDusterSideTaken(Side, nullptr) && !IsCropDusterSideTaken(-Side, nullptr)) Side = -Side;
 	FVector At = HangarMouth->GetComponentLocation();
 	At.Z = GetBasketLocation().Z + GetDefault<ANemesisCropDuster>(CropDusterClass)->HeightAboveBasket;
 	if (ANemesisCropDuster* Duster = GetWorld()->SpawnActorDeferred<ANemesisCropDuster>(CropDusterClass, FTransform(FRotator(0.f, GetActorRotation().Yaw, 0.f), At), this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))

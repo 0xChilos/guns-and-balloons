@@ -4,13 +4,20 @@
 #include "Components/ActorComponent.h"
 #include "EngineHealthComponent.generated.h"
 
+class UHealthComponent;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnEngineHealthChanged, float, Health, float, Delta);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnEngineDestroyed);
 
 /**
- * Balloon health. Enemy attacks hit the basket, but the damage is taken by the engine
- * (engine-stove.md: "the engine body is the balloon's health"). Lives on the balloon actor and
- * listens to the actor's OnTakeAnyDamage, so any ApplyDamage on the balloon lands here.
+ * Balloon health and death. Enemy attacks hit the basket, but the damage is taken by the engine
+ * (engine-stove.md: "the engine body is the balloon's health"). Lives on the balloon actor.
+ *
+ * When the balloon has the shared UHealthComponent (BP_Balloon: the stove's health, whose bullet holes the
+ * wrench closes), this component follows it instead of counting hits itself (2026-12-06): every hit, the
+ * stove's overheating and every wrench repair move the same health, and the run ends when it reaches 0.
+ * Without one it listens to the actor's OnTakeAnyDamage and keeps its own health, as before.
+ * Either way it remembers the last damage causer for the death screen.
  */
 UCLASS(ClassGroup = (Balloon), meta = (BlueprintSpawnableComponent))
 class GUNSANDBALLOONS_API UEngineHealthComponent : public UActorComponent
@@ -54,7 +61,8 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	/** TBD: prototype value, the design has no engine HP yet. */
+	/** Own health when the balloon has no shared UHealthComponent (else that one's MaxHealth is used).
+	 *  TBD: prototype value. */
 	UPROPERTY(EditAnywhere, Category = "Balloon|Health", meta = (ClampMin = "1"))
 	float MaxHealth = 100.f;
 
@@ -71,10 +79,23 @@ private:
 	UFUNCTION()
 	void HandleTakeAnyDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser);
 
+	/** The shared health changed (a hit, overheating or a repair): follow it; at 0 the run ends. */
+	UFUNCTION()
+	void HandleSharedHealthChanged(UHealthComponent* SharedHealth, float NewHealth, float Delta);
+
+	/** Runs Die on the next tick, so the same frame's damage event has named its causer first. */
+	void QueueDeath();
 	void Die();
 
 	float Health = 0.f;
 	/** The last thing that damaged the engine (a bullet, rocket, mine, flock, the airship). */
 	TWeakObjectPtr<AActor> LastCauser;
+	/** The balloon's shared health this component follows, if it has one. */
+	TWeakObjectPtr<UHealthComponent> Shared;
+	/** Frames of the last actor damage event and of the last drop in health: a drop with no damage
+	 *  event that frame (the stove overheating) has no enemy to blame. */
+	uint64 LastDamageEventFrame = 0;
+	uint64 LastDropFrame = 0;
+	bool bDeathQueued = false;
 	FTimerHandle RestartTimer;
 };

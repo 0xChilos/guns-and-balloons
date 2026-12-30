@@ -12,7 +12,13 @@ class UWorld;
  */
 namespace NemesisFx
 {
-	enum class EKind : uint8 { EngineSmoke, Fire, RocketTrail, MissileTrail, BlastFire, BlastSmoke, FineBlastFire, FineBlastSmoke };
+	enum class EKind : uint8 { EngineSmoke, Fire, RocketTrail, MissileTrail, BlastFire, BlastSmoke, FineBlastFire, FineBlastSmoke,
+		/** Burst of splinters and dust where a shot tears into a plane's body. */
+		HitDust,
+		/** Grey smoke leaking from a damaged (not yet downed) body: lighter than the dead engine's black. */
+		BodySmoke,
+		/** Short orange flicks of flame at the top of an exhaust stack. */
+		ExhaustFlame };
 
 	/** Smoke actor with the colour and air settings for that kind. */
 	AGunSmoke* Spawn(UWorld* World, EKind Kind);

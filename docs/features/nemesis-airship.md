@@ -1,6 +1,6 @@
 # Nemesis airship and enemies
 
-> **Status:** In progress (airship, turrets, rockets, bomber, mines, crop duster, biome enemies, AA gun: C++ prototype; some enemies still use placeholder cubes) · **Owner:** Vano · **Updated:** 2026-11-15
+> **Status:** In progress (airship, turrets, rockets, bomber, mines, crop duster, biome enemies, AA gun: C++ prototype; some enemies still use placeholder cubes) · **Owner:** Vano · **Updated:** 2026-12-06
 
 ## Why
 Constant pressure that drives the player forward. The distance to the airship is the main measure of danger.
@@ -26,7 +26,7 @@ Constant pressure that drives the player forward. The distance to the airship is
 | Rocket | Fixed trajectory (a curve) to an intercept point; not guided, doesn't self-detonate. Damages only on a direct hit on the basket + slows the balloon | Dodge (change course/speed) or shoot it down with one shot |
 | Bomber | One; takes a position ahead of and above the balloon and never changes it until shot down. Drops parachute mines from the left wing, from under the fuselage, then from the right wing, around the balloon's course | Shoot it down (the wing engines are visible from behind) or fly around the mines |
 | Parachute mine | Descends slowly | Fly around it or shoot it |
-| Crop duster | Launches from the airship, takes a position to the right or left of the balloon and never changes side or distance until shot down; fires at the basket | Hit the engine or the fuselage |
+| Crop duster | Launches from the airship, takes a position to the right or left of the balloon (a random side; the free one if the picked side is taken) and never changes side or distance until shot down; fires at the basket | Hit the engine or the fuselage. The engine sticks out about 1.9 m ahead of the nose (lengthened twice on 2026-12-06 to make it easier to see); the engine casing is wider than the body, and three bent exhaust pipes per side, spaced apart, curve out from its lower part and up, and cough fire while it runs (2026-12-06; no smoke), so the eye goes to the engine. A body hit that does not down the plane leaves a hole, throws splinters, makes the plane jink sideways and rock slowly, like a plane shoved by a gust, each swing smaller, before it flies back to its slot, and the body smokes grey, more with every hit |
 
 Planes don't change altitude. They never fly through the balloon, other enemies (the airship, towers, beacons, AA guns) or each other: at their height a plane flies around them, and planes keep a gap between them. Enemies shoot straight at the basket, with no correction for bullet drop. Biome enemies (tower cannon, beacon, birds, patrols, AA gun) are described in [biomes.md](biomes.md).
 
@@ -43,9 +43,9 @@ The engine has **100 HP**. Values from the team's damage table (2026-11-15), in 
 | Tower cannon (desert) | 12 | One shell every 5 s (aims 2 s, reloads 3 s). Destroyed by 1 shot at its fuel tank or 4 / 3 / 2 hits on the cannon (revolver / shotgun / rifle) | 12 | 9 |
 | AA gun (all biomes) | 50 per homing missile | One missile at a time, the next 5 s after the last is gone (1 s warm-up before the first); only within its 25 m radius, the missile blows up harmlessly when the balloon leaves it | 50 | 2 missiles |
 | Bird flock (field) | 3 per bird; 0 once scared off | A bird is gone after it hits; one active flock at a time | 15 per flock | ≈ 7 flocks |
-| Beacon (desert) | None | Calls one crop duster when it spots the balloon, then one more every 7 s while it keeps the balloon in its beam and fewer than 3 crop dusters attack | — | — |
+| Beacon (desert) | None | Calls one crop duster when it spots the balloon, then one more every 12 s while it keeps the balloon in its beam and fewer than 3 crop dusters attack | — | — |
 
-**Crop duster limits** (team decision 2026-11-15, TBD): at most **3 crop dusters attack at once** on the map, whoever sent them. The airship launches its own one at a time, the next 15 s later, at most 2 of its own. A beacon adds one when it spots the balloon and, while it keeps it in its red beam, one more 7 s after there is room. A patrol is one crop duster and joins the attack only while fewer than 3 are attacking.
+**Crop duster limits** (team decision 2026-11-15, cooldowns raised 2026-12-06, TBD): at most **3 crop dusters attack at once** on the map, whoever sent them. The airship launches its own one at a time, the next 25 s later, at most 2 of its own. A beacon adds one when it spots the balloon and, while it keeps it in its red beam, one more 12 s after there is room. A patrol is one crop duster and joins the attack only while fewer than 3 are attacking.
 
 Bullets and shells (crop duster, tower cannon) count only if they pass within 1.3 m of the basket's centre. Rockets and AA missiles need a direct hit; a mine hits everything within its radius.
 
@@ -57,10 +57,13 @@ Bullets and shells (crop duster, tower cannon) count only if they pass within 1.
 | D1 / D2 / D3 | 30–100 m / 100–220 m / > 220 m | Prototype |
 | Rocket: speed, damage, slowdown | 25 m/s, 25, −20% for 3 s | Prototype |
 | Rockets: cooldown / limit | 10 s / 2 | Prototype (was 7 s) |
+| Bomber: cooldown / limit | 30 s / 1 | Prototype (was 18 s; 2026-12-06, level too hard) |
+| Airship crop dusters: cooldown / own limit | 25 s / 2 | Prototype (was 15 s; 2026-12-06, level too hard) |
+| Beacon: crop duster call cooldown | 12 s | Prototype (was 7 s; 2026-12-06, level too hard) |
 | Hits to shoot down a plane | Engine: 1 from any weapon. Fuselage: revolver 4, shotgun 3 (one shot = one hit), rifle 2 | Decision 2026-11-14 |
 | Mines in the air at once | 3 | Prototype |
 | Mine damage radius | 4 m | Prototype (was 8 m, then 5 m) |
-| Engine health | 100 | TBD, prototype |
+| Engine health | 100 (the balloon's shared health, also repaired by the wrench; 2026-12-06) | TBD, prototype |
 | Airship height above the balloon's trail | 15 m | Prototype |
 
 ## Dependencies

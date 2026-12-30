@@ -17,7 +17,7 @@ class UStaticMeshComponent;
  * Once the beam touches the basket it locks on: the light turns RED and follows the basket in yaw
  * and pitch, until the lamp is shot or the basket gets farther than TrackRange from the beacon (then
  * it goes back to searching). SpotTime after locking on it calls ONE crop duster from the nemesis
- * airship's hangar (team decision 2026-11-15). While it stays locked it calls one more every Cooldown,
+ * airship's hangar (team decision 2026-11-15). While it stays locked it calls one more every Cooldown (12 s),
  * but only while fewer than the map-wide limit of crop dusters are attacking (3): when the map is
  * full it waits, and Cooldown after a place frees up it calls the next one. The beacon's planes don't
  * count toward the airship's own limit. The beacon does no damage itself.
@@ -148,7 +148,7 @@ protected:
 
 	/** Between two crop dusters called by this beacon, and after the map stops being full, s. TBD */
 	UPROPERTY(EditAnywhere, Category = "Beacon", meta = (ClampMin = "0"))
-	float Cooldown = 7.f;
+	float Cooldown = 12.f; // 2026-12-06: was 7 s, level too hard
 
 private:
 	UFUNCTION()

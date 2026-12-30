@@ -178,7 +178,7 @@ protected:
 	TSubclassOf<ANemesisBomber> BomberClass;
 
 	UPROPERTY(EditAnywhere, Category = "Nemesis|Planes", meta = (ClampMin = "0"))
-	float BomberCooldown = 18.f;
+	float BomberCooldown = 30.f; // 2026-12-06: was 18 s, level too hard. TBD
 
 	UPROPERTY(EditAnywhere, Category = "Nemesis|Planes", meta = (ClampMin = "0"))
 	int32 MaxBombers = 1;
@@ -190,7 +190,7 @@ protected:
 	TSubclassOf<ANemesisCropDuster> CropDusterClass;
 
 	UPROPERTY(EditAnywhere, Category = "Nemesis|Planes", meta = (ClampMin = "0"))
-	float CropDusterCooldown = 15.f;
+	float CropDusterCooldown = 25.f; // 2026-12-06: was 15 s, level too hard. TBD
 
 	/** The airship's own crop dusters in the air at once (beacons' ones don't count); one launch per
 	 *  CropDusterCooldown, and never above the map-wide limit of attacking crop dusters. */

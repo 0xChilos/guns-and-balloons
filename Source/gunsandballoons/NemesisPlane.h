@@ -157,6 +157,44 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0"))
 	float FallTime = 6.f;
 
+	// Body hit feedback (2026-12-06): each body hit that doesn't down the plane leaves a hole, throws
+	// splinters, makes the plane jink sideways, and the body smokes more with every hit.
+
+	/** Bullet hole size on the body, cm. TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "1"))
+	float HoleSize = 28.f;
+
+	/** Holes kept on one plane; the oldest moves to the newest hit. */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "1"))
+	int32 MaxHoles = 10;
+
+	/** Grey smoke puffs per second from the holes of a body that is nearly destroyed (scales with damage). TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0"))
+	float BodySmokeRate = 14.f;
+
+	/** Sideways jink speed right after a body hit, cm/s. TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0"))
+	float DodgeSpeed = 1200.f;
+
+	/** How long the jink and wobble last (they fade out, then the plane flies back to its slot), s. TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0.05"))
+	float DodgeTime = 2.2f;
+
+	/** Biggest roll of the wobble after a body hit, degrees. TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0"))
+	float DodgeBank = 40.f;
+
+	/** Biggest nose swing (yaw) and nose bob (pitch) of the wobble, degrees. TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0"))
+	float DodgeYaw = 10.f;
+
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0"))
+	float DodgePitch = 4.f;
+
+	/** Rocks back and forth this many times while the wobble fades. TBD */
+	UPROPERTY(EditAnywhere, Category = "Plane|Damage", meta = (ClampMin = "0.5"))
+	float DodgeWobbles = 1.5f;
+
 	/** Speed along a patrol route, cm/s. TBD */
 	UPROPERTY(EditAnywhere, Category = "Plane|Flight", meta = (ClampMin = "0"))
 	float PatrolSpeed = 1500.f;
@@ -173,6 +211,8 @@ protected:
 	/** False while a plane that just left the airship's hangar is still inside the airship. */
 	bool bClearOfAirship = true;
 
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
 private:
 	UFUNCTION()
 	void HandlePointDamage(AActor* DamagedActor, float Damage, AController* InstigatedBy, FVector HitLocation,
@@ -188,10 +228,24 @@ private:
 	void GetObstacles(TArray<TPair<FVector, FVector>>& Out) const;
 	void Fall(float DeltaSeconds);
 	void GoDown(bool bEngine);
-	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	NemesisFx::FStream SmokeStream;
 	NemesisFx::FStream FireStream;
+
+	/** A body hit: hole, splinters, jink (see HoleSize and below). */
+	void ReactToBodyHit(UPrimitiveComponent* HitComponent, const FVector& HitLocation, const FVector& ShotDirection);
+	/** Grey smoke leaking from the holes, more as the body loses health. */
+	void TickBodySmoke(float DeltaSeconds);
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Holes;
+	int32 NextHole = 0;
+	NemesisFx::FStream BodySmokeStream;
+	FVector DodgeVelocity = FVector::ZeroVector;
+	float DodgeLeft = 0.f;
+	float DodgeSign = 1.f;
+	/** Yaw of the wobble applied last frame (taken off before steering, so it doesn't build up). */
+	FRotator LastWobble = FRotator::ZeroRotator;
 	/** Fuselage hits the weapon behind this damage needs; 0 = ignore (extra pellet of one shot). */
 	int32 FuselageHitsFor(AActor* DamageCauser);
 
