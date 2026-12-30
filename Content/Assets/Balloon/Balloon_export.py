@@ -188,7 +188,7 @@ metal_img = new_img("BAKE_Metal", ATLAS, ATLAS, True)
 ao_img = new_img("BAKE_AO", ATLAS, ATLAS, True)
 disp_img = new_img("T_Balloon_Radar", 256, 256)
 dump_img = new_img("BAKE_Dump", 64, 64, True)          # display faces write here in data passes
-GLOW = {"AB_Fire", "AB_Lamp", "AB_Crystal", "AB_Ember"}
+GLOW = {"AB_Fire", "AB_Lamp", "AB_Crystal", "AB_Ember", "AB_BrassGlow", "AB_BrassGlowDeep"}
 
 bake_mats, metal_vals = [], []
 for i, m in enumerate(MATS):
@@ -249,10 +249,10 @@ for nt, out, src, e in saved:
 gs.cycles.samples = 48
 # Parts that open in game (ammo box lid) are lifted away during the AO bake, so what is under them
 # (the cartridges) isn't baked pitch-black as if the lid were always shut.
-# Fuel pieces and stove bullet holes come and go, so they're lifted 20 m and baked on their own.
+# Fuel pieces, stove bullet holes and the ammo stack levels come and go, so they're lifted 20 m and baked on their own.
 AO_LIFT = {"ammo_lid": Vector((0, 0, 1.0))}
 AO_LIFT.update({vg.name: Vector((0, 0, 20.0)) for vg in obj.vertex_groups
-                if vg.name.startswith(("fuel_wood_", "fuel_coal_", "fuel_crystal_", "stove_damage_"))})
+                if vg.name.startswith(("fuel_wood_", "fuel_coal_", "fuel_crystal_", "stove_damage_", "ammo_stack_"))})
 lifted = []
 for part, off in AO_LIFT.items():
     vg = obj.vertex_groups.get(part)
